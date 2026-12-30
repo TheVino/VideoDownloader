@@ -4,7 +4,7 @@ import threading
 
 import webview
 
-from . import downloads, gui, integration, media, win32
+from . import downloads, gui, integration, library, media, win32
 from .api import Api
 from .config import APP_NAME, ICON, WEBVIEW_DIR
 
@@ -24,11 +24,21 @@ def build_window():
     gui.window = webview.create_window(APP_NAME, html=f'<body style="background:{BACKGROUND}">', js_api=gui.api,
                                        width=900, height=900, min_size=MIN_SIZE, background_color=BACKGROUND,
                                        frameless=True, easy_drag=False)  # a barra de título é do index.html
+    gui.window.events.before_show += lambda: gui.on_before_show(library.settings.get("window"), len(library.history))
     gui.window.events.loaded += gui.open_ui
     gui.window.events.shown += gui.on_shown
+    gui.window.events.closing += remember_window
     gui.window.events.closing += gui.on_closing
     downloads.start_workers()
     return gui.window
+
+
+def remember_window():
+    """Reabre no mesmo lugar e tamanho (sem isso, o Windows empilha cada abertura um pouco abaixo e à direita)."""
+    rect = gui.current_rect()
+    if rect:
+        library.settings["window"] = rect
+        library.save_settings()
 
 
 def run():

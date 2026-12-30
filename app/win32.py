@@ -115,6 +115,18 @@ def move_window(h, x, y, w, ht):
     user32.SetWindowPos(h, None, int(x), int(y), int(w), int(ht), NOACTIVATE | NOZORDER)
 
 
+def start_rect(saved, w, h):
+    """Onde abrir a janela: no lugar salvo, se a barra de título dele ainda cai em algum monitor (um deles pode ter
+    sido desligado); senão, no centro do monitor principal."""
+    user32.MonitorFromPoint.restype = ctypes.c_void_p
+    if saved and user32.MonitorFromPoint(wt.POINT(saved[0] + saved[2] // 2, saved[1] + 10), 0):
+        return saved
+    area = wt.RECT()
+    user32.SystemParametersInfoW(0x30, 0, ctypes.byref(area), 0)  # SPI_GETWORKAREA: sem a barra de tarefas
+    h = min(h, area.bottom - area.top)
+    return [(area.left + area.right - w) // 2, (area.top + area.bottom - h) // 2, w, h]
+
+
 def bring_to_top(h):
     """Reafirma o "sempre no topo" sem ativar a janela."""
     user32.SetWindowPos(h, TOPMOST, 0, 0, 0, 0, NOMOVE | NOSIZE | NOACTIVATE)

@@ -171,7 +171,9 @@ function rowInfo(id, title, thumb) {
   const node = row(id);
   if (!node) return;
   node.querySelector(".title").textContent = title;
-  if (thumb) node.querySelector(".thumb").style.backgroundImage = `url("${thumb}")`;
+  // vem da internet: só depois de a página carregar, senão uma miniatura lenta segura a ponte com o Python
+  const show = () => { node.querySelector(".thumb").style.backgroundImage = `url("${thumb}")`; };
+  if (thumb) document.readyState === "complete" ? show() : window.addEventListener("load", show, { once: true });
   node.dataset.thumb = thumb || node.dataset.thumb || "";
 }
 function rowNew(id, title, thumb, verb) {  // item criado pelo Python (resultado do "Reduzir", canal acompanhado)
@@ -714,8 +716,7 @@ $("lang").onchange = () => {
   api().set_lang(LANG);
 };
 
-window.addEventListener("pywebviewready", async () => {
-  const { settings, history, pending, external } = await api().init();
+function showState({ settings, history, pending }) {
   setLanguage(settings.lang || "pt");
   $("lang").value = LANG;
   showFolder(settings.folder);
@@ -728,7 +729,14 @@ window.addEventListener("pywebviewready", async () => {
     addRow(job.id, job.url.replace(/^ytsearch1:/, ""));
     if (job.paused) rowState(job.id, "paused", "verb.paused");
   });
+}
+// BOOT vem dentro da página (gui.open_ui), então tudo aparece de uma vez; se ela for recarregada, os dados são outros.
+const boot = performance.getEntriesByType("navigation")[0]?.type !== "reload" && window.BOOT;
+if (boot) showState(boot);
+window.addEventListener("pywebviewready", async () => {
+  const state = boot || await api().init();
+  if (!boot) showState(state);
   api().resume();  // só depois de as linhas existirem
-  if (external.length) start(external);
+  if (state.external.length) start(state.external);
   checkClipboard();
 });

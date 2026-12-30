@@ -21,6 +21,7 @@ _progress = {}   # id -> fração dos trabalhos ativos (downloads, conversões)
 _lock = threading.Lock()
 had_error = False  # algo falhou desde a última vez que você olhou o app (ícone fica vermelho)
 restore_rect = None  # maximizada: o retângulo para onde voltar
+skeleton = None  # contornos da interface enquanto o WebView2 liga
 closed = False  # a janela principal fechou: não há mais com quem falar
 
 
@@ -106,6 +107,12 @@ def restore_at(x, y):
     return rect
 
 
+def current_rect():
+    """O retângulo normal da janela, ou None se ela está minimizada ou maximizada pelo Windows (Win + seta)."""
+    hidden = win32.user32.IsIconic(handle()) or win32.user32.IsZoomed(handle())
+    return restore_rect or (None if hidden else win32.window_rect(handle()))
+
+
 def bring_back():
     """Traz a janela principal para a frente."""
     window.restore()
@@ -163,9 +170,43 @@ def relaunch_command():
     return f'"{Path(sys.executable).with_name("pythonw.exe")}" "{ENTRY_SCRIPT}"'
 
 
-def on_shown():
+def on_before_show(saved_rect, rows):
+    """Na thread da janela, antes de ela aparecer: lugar, tamanho e o esqueleto."""
     global hwnd
     hwnd = window.native.Handle.ToInt64()
+    win32.move_window(handle(), *win32.start_rect(saved_rect, *win32.window_rect(handle())[2:]))
+    show_skeleton(rows)
+
+
+def show_skeleton(rows):
+    """Desenha os contornos da interface por cima do WebView2, que leva cerca de meio segundo para ligar.
+    Sai de cena em open_ui, quando a página fica pronta. As medidas acompanham web/css/app.css."""
+    global skeleton
+    from System.Drawing import ColorTranslator, SolidBrush
+    from System.Windows.Forms import DockStyle, Panel
+    form = window.native
+    scale = win32.user32.GetDpiForWindow(handle()) / 96
+    w = form.ClientSize.Width / scale
+    dark, soft = "#080312", "#2a2140"
+    wrap = 36 if w < 900 else 0  # janela estreita: as opções quebram em duas linhas
+    blocks = [(dark, 0, 0, w, 36), (soft, 28, 52, 210, 24), (soft, 28, 86, 270, 10), (soft, w - 158, 58, 130, 26),
+              (dark, 28, 118, w - 197, 76), (soft, w - 159, 118, 131, 44), (soft, w - 159, 170, 131, 24)]
+    blocks += [(soft, 28 + 70 * i, 207, 62, 24) for i in range(6)] + [(soft, 28 + 146 * i, 244, 128, 12) for i in range(5)]
+    blocks += [(soft, 28, 273 + wrap, 330, 26), (soft, 28, 321 + wrap, 200, 12), (soft, w - 260, 313 + wrap, 232, 28)]
+    for y in range(400 + wrap, 400 + wrap + 99 * min(rows, 12), 99):
+        blocks += [(soft, 28, y, 128, 72), (soft, 172, y + 4, 260, 12), (dark, 172, y + 28, w - 208, 18), (soft, 172, y + 58, 90, 10)]
+    skeleton = Panel()
+    skeleton.BackColor, skeleton.Dock = form.BackColor, DockStyle.Fill
+
+    def paint(_, e):
+        for color, *rect in blocks:
+            e.Graphics.FillRectangle(SolidBrush(ColorTranslator.FromHtml(color)), *(int(v * scale) for v in rect))
+    skeleton.Paint += paint
+    form.Controls.Add(skeleton)
+    skeleton.BringToFront()
+
+
+def on_shown():
     if not FROZEN:  # no .exe distribuído vale a identidade dele: com outra, o atalho fixado e a janela viram dois ícones
         win32.set_taskbar_identity(hwnd, APP_ID, APP_NAME, ICON, relaunch_command())
     # sem moldura, o Windows deixa de minimizar pelo ícone da barra de tarefas; estes estilos devolvem isso
@@ -192,6 +233,15 @@ def on_closing():
 
 
 def open_ui():
+    """O WebView2 está pronto: abre a interface, já com os dados dentro (window.BOOT). Se ela tivesse que pedi-los
+    pela ponte do pywebview, os textos e a lista só apareceriam depois de a página inteira carregar."""
+    boot = json.dumps(api.init())
+
+    def prepare():
+        core = window.native.webview.CoreWebView2
+        core.AddScriptToExecuteOnDocumentCreatedAsync(f"window.BOOT = {boot}")
+        core.DOMContentLoaded += lambda *_: skeleton.Dispose()
+    ui_invoke(prepare)
     window.events.loaded -= open_ui
     window.events.loaded += end_crash_reporter
     serve(window, "index.html")

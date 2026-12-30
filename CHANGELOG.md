@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+- The window opens where you left it, with the same size. Before, Windows placed each new one a little lower and to the right.
+- The interface appears all at once: texts, options and the list no longer wait for the thumbnails.
+- While the window engine starts, the outline of the interface is shown instead of an empty window.
+
 ## 1.0.2
 
 - Opening the app right after closing it works on the first click. Before, the closed app stayed in memory for about five seconds and the click did nothing.

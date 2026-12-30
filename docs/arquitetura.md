@@ -108,6 +108,9 @@ variável de ambiente `VIDEODOWNLOADER_DATA` com outra pasta.
 - **Nada sobra depois de fechar** (`win32.children_die_with_me`). O app e tudo o que ele abre ficam num job do Windows
   que morre junto, mesmo se o app travar. Por isso pasta e navegador abrem pelo Explorer (`win32.open_outside`): dentro
   do job, fechariam com o app.
+- **Abrir sem parecer travado.** O WebView2 leva cerca de meio segundo para ligar: enquanto isso a própria janela desenha
+  um esqueleto (`gui.show_skeleton`, com medidas de `app.css`). A página já nasce com os dados (`window.BOOT`, em
+  `gui.open_ui`), porque a ponte do pywebview só responde depois de tudo carregar, até as miniaturas da internet.
 - **Fechar é imediato** (`main.run`). O perfil do WebView2 é fixo, em vez do temporário do pywebview, e o processo se
   encerra com `win32.end_me`. Sem isso ele vivia uns 5 s depois de a janela sumir, e abrir de novo nesse tempo não fazia
   nada. Quem abre nesse intervalo agora espera (`instance.focus_existing`).

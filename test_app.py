@@ -41,6 +41,11 @@ class Tests(unittest.TestCase):
             threading.Timer(0.3, win32.kernel32.CloseHandle, [closing]).start()
             self.assertFalse(instance.focus_existing())
 
+    def test_start_rect(self):
+        center = win32.start_rect(None, 400, 300)
+        self.assertEqual(win32.start_rect(center, 900, 900), center)  # lugar salvo, ainda visível
+        self.assertEqual(win32.start_rect([-90000, 0, 800, 600], 400, 300), center)  # o monitor de antes sumiu
+
     def test_fits_in_size(self):
         self.assertEqual(media.parts_needed(60, 10), 1)
         parts = media.parts_needed(3600, 10)

@@ -41,7 +41,8 @@ engine = Analysis([root + "/engine/__main__.py"], pathex=[root],
                                 + collect_submodules("engine") + collect_submodules("yt_dlp") + collect_submodules("yt_dlp_ejs"),
                   excludes=["deno", "imageio_ffmpeg", "numpy", "pip", "setuptools", "tkinter", "turtle"],
                   datas=[({str(BUILD / 'yt-dlp-version.txt')!r}, ".")])
-exe = EXE(PYZ(engine.pure), engine.scripts, [], exclude_binaries=True, name={ENGINE!r}, console=False, upx=False)
+exe = EXE(PYZ(engine.pure), engine.scripts, [], exclude_binaries=True, name={ENGINE!r}, console=False, upx=False,
+          icon=root + "/assets/icon.ico", version={str(BUILD / 'engine-version.txt')!r})
 COLLECT(exe, engine.binaries, engine.datas, name="engine", upx=False)
 """
 
@@ -63,12 +64,23 @@ https://github.com/TheVino/VideoDownloader
 """
 
 
+def version_info(description, original, filename):
+    from PyInstaller.utils.win32 import versioninfo as v
+    numbers = tuple(int(n) for n in VERSION.split(".")) + (0,)
+    strings = {"CompanyName": "TheVino", "FileDescription": description, "FileVersion": VERSION, "ProductName": original,
+               "ProductVersion": VERSION, "OriginalFilename": filename}
+    return v.VSVersionInfo(ffi=v.FixedFileInfo(filevers=numbers, prodvers=numbers), kids=[
+        v.StringFileInfo([v.StringTable("040904B0", [v.StringStruct(*s) for s in strings.items()])]),
+        v.VarFileInfo([v.VarStruct("Translation", [1033, 1200])])])
+
+
 def brand(exe, description, original):
     """Nome e ícone do app num .exe do pacote: é o que o Gerenciador de Tarefas mostra. O nome do projeto original
-    continua nas propriedades do arquivo, e a licença dele vai em licenses/."""
+    continua nas propriedades do arquivo, e a licença dele vai em licenses/. (Não serve para o motor: o PyInstaller
+    guarda o programa no fim do .exe, e a troca apagaria. Lá o nome e o ícone vão na SPEC.)"""
     import pefile
     from PyInstaller.config import CONF
-    from PyInstaller.utils.win32 import icon, versioninfo as v
+    from PyInstaller.utils.win32 import icon, versioninfo
     # mudar o .exe invalida a assinatura de quem o fez (só o deno tem): melhor sem assinatura do que com uma quebrada
     pe = pefile.PE(str(exe), fast_load=True)
     signature = pe.OPTIONAL_HEADER.DATA_DIRECTORY[4]
@@ -77,16 +89,10 @@ def brand(exe, description, original):
     data = pe.write()
     pe.close()
     exe.write_bytes(data[:start] if start else data)
-    numbers = tuple(int(n) for n in VERSION.split(".")) + (0,)
-    strings = {"CompanyName": "TheVino", "FileDescription": description, "FileVersion": VERSION, "ProductName": original,
-               "ProductVersion": VERSION, "OriginalFilename": exe.name}
     BUILD.mkdir(exist_ok=True)
     CONF["workpath"] = str(BUILD)  # o CopyIcons exige uma pasta de trabalho
     icon.CopyIcons(str(exe), str(ROOT / "assets/icon.ico"))
-    v.write_version_info_to_executable(str(exe), v.VSVersionInfo(
-        ffi=v.FixedFileInfo(filevers=numbers, prodvers=numbers),
-        kids=[v.StringFileInfo([v.StringTable("040904B0", [v.StringStruct(*s) for s in strings.items()])]),
-              v.VarFileInfo([v.VarStruct("Translation", [1033, 1200])])]))
+    versioninfo.write_version_info_to_executable(str(exe), version_info(description, original, exe.name))
 
 
 def make_bin():
@@ -123,6 +129,7 @@ def copy_licenses(out):
 
 def make_engine():
     (BUILD / "yt-dlp-version.txt").write_text(importlib.metadata.version("yt-dlp"), "utf-8")
+    (BUILD / "engine-version.txt").write_text(str(version_info(ENGINE, APP, f"{ENGINE}.exe")), "utf-8")
     spec = BUILD / "engine.spec"
     spec.write_text(SPEC, "utf-8")
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--log-level", "WARN", "--distpath", BUILD,
@@ -146,7 +153,6 @@ def main():
     target = Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "src-tauri/target")
     shutil.copy(target / "release/video-downloader.exe", out / f"{APP}.exe")
     shutil.copytree(BUILD / "engine", out / "engine")
-    brand(out / f"engine/{ENGINE}.exe", ENGINE, APP)
     for folder in ("bin", "web", "browser-extension"):
         shutil.copytree(ROOT / folder, out / folder)
     copy_licenses(out / "licenses")

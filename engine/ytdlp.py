@@ -1,8 +1,8 @@
 """Mantém o yt-dlp atual no .exe distribuído, que não tem pip.
 
 O .exe traz um yt-dlp dentro, mas ele envelhece rápido: quando um site muda, quase sempre a correção é só um yt-dlp
-novo. Ao abrir, o app baixa a versão nova do PyPI para DATA/yt-dlp/<versão>/ e a usa na abertura seguinte. Rodando do
-código-fonte nada disso vale: quem atualiza é o pip (integration.update_ytdlp).
+novo. Na primeira vez que o motor liga, baixa a versão nova do PyPI para DATA/yt-dlp/<versão>/, e ela vale na próxima
+vez que ele ligar. Rodando do código-fonte nada disso vale: quem atualiza é o pip.
 
 ponytail: só o yt-dlp e o yt-dlp-ejs se atualizam; as outras bibliotecas e o deno mudam com uma versão nova do app."""
 import hashlib
@@ -76,7 +76,9 @@ def _unpack(release, folder):
 
 
 def update():
-    """True se baixou uma versão nova (vale na próxima abertura). Sem internet ou com erro: fica como está."""
+    """True se baixou uma versão nova (vale na próxima vez que o motor ligar). Sem internet ou com erro: fica como está."""
+    if not FROZEN:
+        return False
     from yt_dlp.version import __version__ as current
     try:
         release = json.loads(_get(f"{PYPI}/yt-dlp/json"))

@@ -1,5 +1,5 @@
-; Instalador (Inno Setup 6). Quem chama é tools/build_exe.py:
-;   ISCC /DAppVersion=1.0.0 /DRoot=<repo> /DOutName=<arquivo> tools\installer.iss
+; Instalador (Inno Setup 6). Quem chama é tools/build.py:
+;   ISCC /DAppVersion=2.0.0 /DRoot=<repo> /DOutName=<arquivo> tools\installer.iss
 ; Instala só para o usuário (sem administrador) em %LOCALAPPDATA%\Programs\Video Downloader. Rodar de novo atualiza.
 ; Os dados (%USERPROFILE%\.videodownloader) e os vídeos baixados nunca são apagados, nem na desinstalação.
 
@@ -35,6 +35,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [InstallDelete]
 ; arquivos da versão anterior
 Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\engine"
 
 [Files]
 Source: "{#Root}\dist\Video Downloader\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

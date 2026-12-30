@@ -1,6 +1,6 @@
-/* Janela principal. Fala com o Python por window.pywebview.api (app/api.py);
-   o Python chama as funções "vindas do Python" daqui (gui.js(...)). Textos: js/i18n.js (t, tr).
-   Mensagens vindas do Python são chaves de tradução; cada linha guarda as suas para retraduzir ao trocar o idioma. */
+/* Janela principal. Fala com o app por window.pywebview.api (src-tauri/src/api.rs);
+   o app chama as funções "vindas do app" daqui (ui::js(...)). Textos: js/i18n.js (t, tr).
+   Mensagens vindas do app são chaves de tradução; cada linha guarda as suas para retraduzir ao trocar o idioma. */
 const QUALITIES = ["Melhor", "1080p", "720p", "480p", "M4A", "MP3"];  // "Melhor" também é o valor salvo: só o rótulo traduz
 const VIDEO_EXT = /\.(mp4|webm|mkv|mov)$/i;
 const URL_RE = /https?:\/\/[^\s"'<>]+/g;
@@ -48,9 +48,9 @@ async function start(urls) {
   const fromBox = !urls;
   urls = urls || $("links").value.split("\n").map((s) => s.trim()).filter(Boolean);
   if (!urls.length) return notify("msg.pasteFirst");
-  // linha que não é link vira busca: baixa o primeiro resultado do YouTube (app/downloads.py: run_job)
+  // linha que não é link vira busca: baixa o primeiro resultado do YouTube (engine/downloads.py: run_job)
   const items = urls.map((line) => ({ id: crypto.randomUUID(), url: IS_URL.test(line) ? line : "ytsearch1:" + line, label: line }));
-  items.forEach((it) => addRow(it.id, it.label));  // antes de enfileirar: o Python pode responder na hora
+  items.forEach((it) => addRow(it.id, it.label));  // antes de enfileirar: o app pode responder na hora
   const error = await api().download(items, {
     quality: document.querySelector("[name=q]:checked").value, playlist: checked("playlist"), subs: checked("subs"),
     sponsor: checked("sponsor"), chapters: checked("chapters"), normalize: checked("normalize"), watch: checked("watch"),
@@ -135,7 +135,7 @@ const STATE_ACTIONS = {  // ações enquanto não terminou
   downloading: (id) => [["act.pause", () => api().pause(id)]],
 };
 
-/* chamadas vindas do Python (a linha pode ter sido removida pelo "×" no meio do caminho) */
+/* chamadas vindas do app (a linha pode ter sido removida pelo "×" no meio do caminho) */
 function rowState(id, state, verb, detail = "") {
   const node = row(id);
   if (!node) return;
@@ -171,19 +171,19 @@ function rowInfo(id, title, thumb) {
   const node = row(id);
   if (!node) return;
   node.querySelector(".title").textContent = title;
-  // vem da internet: só depois de a página carregar, senão uma miniatura lenta segura a ponte com o Python
+  // vem da internet: só depois de a página carregar, senão uma miniatura lenta segura a ponte com o app
   const show = () => { node.querySelector(".thumb").style.backgroundImage = `url("${thumb}")`; };
   if (thumb) document.readyState === "complete" ? show() : window.addEventListener("load", show, { once: true });
   node.dataset.thumb = thumb || node.dataset.thumb || "";
 }
-function rowNew(id, title, thumb, verb) {  // item criado pelo Python (resultado do "Reduzir", canal acompanhado)
+function rowNew(id, title, thumb, verb) {  // item criado pelo app (resultado do "Reduzir", canal acompanhado)
   addRow(id, title);
   rowInfo(id, title, thumb);
   rowState(id, "busy", verb);
   filter();
 }
 function rowRemove(id) { row(id)?.remove(); }
-function rowSeen(id, seen) {  // o Python guardou até onde assistiu (player ou overlay)
+function rowSeen(id, seen) {  // o app guardou até onde assistiu (player ou overlay)
   const node = row(id);
   if (!node) return;
   node._seen = seen;
@@ -409,6 +409,36 @@ $("open-follows").onclick = openFollows;
 $("open-browser").onclick = () => $("browser").showModal();
 $("open-bookmarklet").onclick = () => api().browser_button();  // registra o videodownloader:// e abre a página
 
+/* Atualizações do app: a única consulta ao GitHub, e só quando você abre esta janela. Quem baixa é você, pela página. */
+const LATEST = "https://api.github.com/repos/TheVino/VideoDownloader/releases/latest";
+let version = "", newVersion = "";
+function newer(tag, current) {  // "v1.10.0" é mais nova que "1.9.2"?
+  const [a, b] = [tag, current].map((v) => v.replace(/^v/, "").split(".").map(Number));
+  const i = [0, 1, 2].find((n) => a[n] !== b[n]);
+  return i !== undefined && a[i] > b[i];
+}
+async function checkUpdate() {
+  if (newVersion) return api().open_download();
+  const show = (text, button) => {
+    $("update-text").textContent = t(text, { v: version, new: newVersion });
+    $("update-go").textContent = t(button);
+  };
+  $("update-go").disabled = true;
+  show("update.checking", "update.check");
+  try {
+    const answer = await fetch(LATEST, { signal: AbortSignal.timeout(10000), cache: "no-store" });
+    if (!answer.ok) throw new Error(answer.status);
+    const tag = (await answer.json()).tag_name;
+    if (newer(tag, version)) newVersion = tag.replace(/^v/, "");
+    newVersion ? show("update.found", "update.open") : show("update.none", "update.check");
+  } catch {
+    show("update.failed", "update.check");
+  }
+  $("update-go").disabled = false;
+}
+$("open-update").onclick = () => { newVersion = ""; $("update").showModal(); checkUpdate(); };
+$("update-go").onclick = checkUpdate;
+
 document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));  // clique fora
 
@@ -517,7 +547,7 @@ function closePlayer() { $("player").close(); }
 
 function stopVideo() {  // salva onde parou e solta o arquivo
   const video = $("video");
-  // o Python decide: perto do fim conta como assistido (e volta ao início); a linha atualiza com rowSeen
+  // o app decide: perto do fim conta como assistido (e volta ao início); a linha atualiza com rowSeen
   api().save_position(playing, video.currentTime, video.duration || 0);
   video.pause();
   video.removeAttribute("src");
@@ -626,9 +656,9 @@ document.addEventListener("drop", (e) => {
 });
 
 /* ---------- Barra de título e bordas (a janela não tem a moldura do Windows) ----------
-   Arrastar e redimensionar: o JS acompanha o mouse e o Python move a janela (app/api.py: window_*).
+   Arrastar e redimensionar: o JS acompanha o mouse e o app move a janela (src-tauri/src/api.rs: window_*).
    Coordenadas em pixels reais da tela. */
-const MIN_W = 760, MIN_H = 640;  // os mesmos de app/main.py
+const MIN_W = 760, MIN_H = 640;  // abaixo disso a interface não cabe
 let winDrag = null, winBusy = false;
 
 function setMaximized(on) {
@@ -668,7 +698,7 @@ async function winMove(e) {
     if (d.edge.includes("w")) { const nw = Math.max(minW, w - dx); x += w - nw; w = nw; }
     if (d.edge.includes("n")) { const nh = Math.max(minH, h - dy); y += h - nh; h = nh; }
   }
-  winBusy = true;  // uma chamada por vez: o Python recebe sempre o retângulo absoluto, então nada se perde
+  winBusy = true;  // uma chamada por vez: o app recebe sempre o retângulo absoluto, então nada se perde
   api().window_place(x, y, w, h).finally(() => (winBusy = false));
 }
 for (const [node, edge] of [[$("titlebar"), "move"], ...[...document.querySelectorAll(".rz")].map((n) => [n, n.dataset.edge])]) {
@@ -716,7 +746,8 @@ $("lang").onchange = () => {
   api().set_lang(LANG);
 };
 
-function showState({ settings, history, pending }) {
+function showState({ settings, history, pending, version: v }) {
+  version = v;
   setLanguage(settings.lang || "pt");
   $("lang").value = LANG;
   showFolder(settings.folder);
@@ -730,7 +761,7 @@ function showState({ settings, history, pending }) {
     if (job.paused) rowState(job.id, "paused", "verb.paused");
   });
 }
-// BOOT vem dentro da página (gui.open_ui), então tudo aparece de uma vez; se ela for recarregada, os dados são outros.
+// BOOT vem dentro da página (src-tauri/src/main.rs), então tudo aparece de uma vez; se ela for recarregada, os dados são outros.
 const boot = performance.getEntriesByType("navigation")[0]?.type !== "reload" && window.BOOT;
 if (boot) showState(boot);
 window.addEventListener("pywebviewready", async () => {

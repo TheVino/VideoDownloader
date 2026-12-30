@@ -32,6 +32,7 @@
   <nav class="head-links">
     <button class="link" id="open-follows" data-i18n="nav.follows"></button>
     <button class="link" id="open-browser" data-i18n="nav.browser"></button>
+    <button class="link" id="open-update" data-i18n="nav.update"></button>
     <div class="field frame small"><select id="lang" data-i18n-aria="nav.language">
       <option value="pt">Português (BR)</option><option value="en">English</option>
     </select></div>
@@ -153,6 +154,19 @@
     <p data-i18n="browser.text2"></p>
     <div class="bookmarklet-row">
       <button class="btn frame" id="open-bookmarklet" data-i18n="browser.open"></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="update" class="modal">
+  <div class="frame">
+    <div class="modal-head">
+      <span class="title" data-i18n="update.title"></span>
+      <button class="btn frame small" data-close data-i18n="tb.close"></button>
+    </div>
+    <p id="update-text" role="status"></p>
+    <div class="bookmarklet-row">
+      <button class="btn frame" id="update-go" autofocus></button>
     </div>
   </div>
 </dialog>

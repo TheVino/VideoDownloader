@@ -3,9 +3,9 @@ __pycache__/
 *.py[cod]
 build/
 dist/
-
-# the development launcher, compiled from tools/launcher.cs
-/Video Downloader.exe
+/bin/
+target/
+src-tauri/gen/
 
 # app data (normally in %USERPROFILE%\.videodownloader) and unfinished downloads
 .videodownloader/

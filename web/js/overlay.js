@@ -1,5 +1,5 @@
-/* Mini-player (overlay). Fala com o Python por window.pywebview.api (app/api.py: overlay_*);
-   o Python chama load(), toggle(), seekBy(), go(), flash()... daqui (overlay.js(...)). */
+/* Mini-player (overlay). Fala com o app por window.pywebview.api (src-tauri/src/api.rs: overlay_*);
+   o app chama load(), toggle(), seekBy(), go(), flash()... daqui (overlay::js(...)). */
 const $ = (id) => document.getElementById(id);
 const api = () => window.pywebview.api;
 const video = $("video");
@@ -7,8 +7,7 @@ const ICONS = {
   play: '<path d="M7 4l13 8-13 8z"/>', pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
   sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/>', muted: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
 };
-let hotkeyNames = [];  // nomes dos atalhos globais (app/overlay.py: HOTKEYS), na ordem de ov.k1..ov.k9.
-// Não use nomes globais "keys" nem "value": o pywebview declara "var keys"/"var value" ao rodar código na página e quebraria.
+let hotkeyNames = [];  // nomes dos atalhos globais (src-tauri/src/overlay.rs: HOTKEYS), na ordem de ov.k1..ov.k9.
 
 let item = null;      // o que está tocando: {key, rid, title, poster, src, kind, stream, duration}
 let offset = 0;       // streaming: o servidor manda a partir de "offset" segundos, então o vídeo começa do zero
@@ -24,7 +23,7 @@ const now = () => offset + video.currentTime;
 const total = () => (item && item.stream ? item.duration : video.duration) || 0;
 
 let flashTimer;
-function flash(text, ms = 1500) {  // texto, ou mensagem do Python (chave de tradução)
+function flash(text, ms = 1500) {  // texto, ou mensagem do app (chave de tradução)
   $("flash").textContent = tr(text);
   $("flash").classList.add("show");
   clearTimeout(flashTimer);
@@ -39,12 +38,12 @@ function renderKeys() {
     return line;
   }));
 }
-function overlayLanguage(lang) {  // chamado pelo Python quando o idioma muda na janela principal
+function overlayLanguage(lang) {  // chamado pelo app quando o idioma muda na janela principal
   setLanguage(lang);
   renderKeys();
 }
 
-/* ---------- carregar o item atual da fila (também chamado pelo Python) ---------- */
+/* ---------- carregar o item atual da fila (também chamado pelo app) ---------- */
 async function load() {
   const s = await api().overlay_item();
   item = s.item;
@@ -105,7 +104,7 @@ function seekBy(s) {
   flash(s > 0 ? `+${s} s` : `−${-s} s`);
 }
 
-function position() {  // [onde está, duração]: o Python decide se assistiu até o fim
+function position() {  // [onde está, duração]: o app decide se assistiu até o fim
   return [now(), total()];
 }
 
@@ -206,7 +205,7 @@ $("opacity").oninput = () => api().overlay_opacity(Number($("opacity").value));
 setInterval(() => { if (item && !video.paused) api().overlay_save(position()); }, 10000);  // não perde o ponto se o app fechar
 
 /* Arrastar (barra de cima) e redimensionar (alça). A janela não tem borda nem recebe foco (para não roubar o
-   teclado do jogo), então o JS acompanha o mouse e o Python move a janela. Coordenadas em pixels reais. */
+   teclado do jogo), então o JS acompanha o mouse e o app move a janela. Coordenadas em pixels reais. */
 let drag = null, busy = false;
 function begin(e, mode) {
   if (e.button !== 0 || e.target.closest("button")) return;
@@ -219,7 +218,7 @@ function move(e) {
   if (!drag || !drag.rect || busy) return;
   const k = window.devicePixelRatio, dx = (e.screenX - drag.x) * k, dy = (e.screenY - drag.y) * k;
   const [x, y, w, h] = drag.rect;
-  busy = true;  // uma chamada por vez: o Python recebe sempre o retângulo absoluto, então nada se perde
+  busy = true;  // uma chamada por vez: o app recebe sempre o retângulo absoluto, então nada se perde
   const call = drag.mode === "move" ? api().overlay_place(x + dx, y + dy, w, h) : api().overlay_place(x, y, w + dx, h + dy);
   call.finally(() => (busy = false));
 }

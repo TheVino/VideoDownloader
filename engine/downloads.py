@@ -1,34 +1,26 @@
-"""Downloads com o yt-dlp: opções, a fila de trabalhos, cada download do começo ao fim, prévia, busca e
-canais/playlists acompanhados."""
+"""Tudo que usa o yt-dlp: opções, cada download do começo ao fim, prévia, busca, canais acompanhados e streaming.
+A fila, o histórico e as configurações são do app (src-tauri/src/queue.rs e store.rs); aqui nada fica guardado."""
+import ctypes
 import re
-from collections import deque
 import shutil
-import threading
 import time
-import uuid
+from collections import deque
 from pathlib import Path
 
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadCancelled, DownloadError, ExistingVideoReached, download_range_func
 
-from . import gui, library, media, overlay, win32
-from .config import AUDIO_QUALITIES, BIN_DIR, FROZEN, MEDIA_EXT, WORKERS
+from . import ffmpeg
+from .bridge import js, stopping
+from .config import ARCHIVES, AUDIO_QUALITIES, BIN_DIR, MEDIA_EXT
 
-# deno: o YouTube exige um runtime JavaScript para liberar os formatos
-if FROZEN:
-    DENO = str(BIN_DIR / "deno.exe")
-else:
-    import deno
-    DENO = deno.find_deno_bin()
+DENO = str(BIN_DIR / "deno.exe")  # o YouTube exige um runtime JavaScript para liberar os formatos
 LAYOUTS = {  # subpastas dentro da pasta de destino
     "": "%(title)s.%(ext)s",
     "canal": "%(channel,uploader|Outros)s/%(title)s.%(ext)s",
     "playlist": "%(playlist_title|)s/%(title)s.%(ext)s",  # vídeo avulso: sem subpasta
 }
 SPONSOR = ["sponsor", "selfpromo", "interaction", "intro", "outro", "music_offtopic"]  # categorias do SponsorBlock
-
-waiting = []                     # fila: {"id", "url", "params"}; WORKERS threads consomem do começo
-_queue = threading.Condition()   # protege `waiting` e acorda as threads
 
 
 # ---------- opções do yt-dlp ----------
@@ -56,7 +48,7 @@ def build_options(p, hook, stage):
         postprocessors=[],
     )
     if not p.get("force"):
-        opts["download_archive"] = str(library.archive_for(p["quality"]))
+        opts["download_archive"] = str(archive_for(p["quality"]))
     if p.get("follow") == "channel":
         opts["break_on_existing"] = True  # canal vem do mais novo: parou no 1º já baixado, acabaram os novos
     pps = opts["postprocessors"]  # a ordem importa
@@ -85,18 +77,8 @@ def build_options(p, hook, stage):
     return opts
 
 
-def parse_time(text):
-    """'80', '1:20' ou '0:01:20' -> segundos; vazio -> None."""
-    text = text.strip()
-    if not text:
-        return None
-    parts = text.split(":")
-    if len(parts) > 3 or not all(re.fullmatch(r"\d+(\.\d+)?", p) for p in parts):
-        raise ValueError(text)
-    secs = 0.0
-    for p in parts:
-        secs = secs * 60 + float(p)
-    return secs
+def archive_for(quality):
+    return ARCHIVES["audio" if quality in AUDIO_QUALITIES else "video"]
 
 
 def clean_title(title):
@@ -127,7 +109,7 @@ def make_hook(rid):
 
     def hook(d):
         nonlocal last, speed
-        if rid in library.cancelled or rid in library.paused:  # pausar só vale aqui, durante o download em si
+        if rid in stopping:  # pausar só vale aqui, durante o download em si
             raise DownloadCancelled()
         info = d.get("info_dict", {})
         if d["status"] == "downloading":
@@ -145,12 +127,11 @@ def make_hook(rid):
                 speed = (samples[-1][1] - samples[0][1]) / span
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
             pct = done / total if total else 0
-            gui.set_progress(rid, pct)
             # a interface formata no idioma escolhido (app.js: progressText)
-            gui.js("rowProgress", rid, pct, ["progress", {"pct": pct, "bps": speed, "n": info.get("playlist_index"),
+            js("rowProgress", rid, pct, ["progress", {"pct": pct, "bps": speed, "n": info.get("playlist_index"),
                                                           "of": info.get("n_entries", "?")}])
         elif d["status"] == "finished":
-            gui.js("rowState", rid, "busy", "verb.finishing")
+            js("rowState", rid, "busy", "verb.finishing")
     return hook
 
 
@@ -161,7 +142,7 @@ def stage_dir(folder, rid):
     Mesmo id ao retomar: o yt-dlp continua os .part."""
     stage = Path(folder) / f".vd-{rid[:8]}"
     stage.mkdir(parents=True, exist_ok=True)
-    win32.hide_file(stage)
+    ctypes.windll.kernel32.SetFileAttributesW(str(stage), 0x2)  # FILE_ATTRIBUTE_HIDDEN
     return stage
 
 
@@ -179,38 +160,37 @@ def deliver(stage, folder):
     return moved
 
 
-def run_job(job):
-    """Um download do começo ao fim. Devolve "paused" se foi pausado (a pasta de trabalho fica, para continuar)."""
-    rid, url, p = job["id"], job["url"], job["params"]
-    paused = False
-    gui.js("rowState", rid, "busy", "verb.checkingNew" if p.get("follow") else "verb.fetching")
-    entry = library.new_entry(rid, url, url, None, p)
+def run_job(rid, url, params):
+    """Um download do começo ao fim. Devolve o que o app grava no histórico: {"state": "done", "skipped" ou "fail",
+    "detail", "title", "thumb", "url", "file", "files"}; ou só {"state"}: "paused" (a pasta de trabalho fica, para
+    continuar), "cancelled" ou "nothing" (canal acompanhado sem vídeo novo)."""
+    p = params
+    entry = {"url": url, "title": None, "thumb": None, "file": None}
+    end = lambda state, detail="": {**entry, "state": state, "detail": detail}
+    js("rowState", rid, "busy", "verb.checkingNew" if p.get("follow") else "verb.fetching")
     stage = stage_dir(p["folder"], rid)
     notes = []
     result = {}
-    gui.set_progress(rid, 0)
+    paused = False
     try:
         if url.startswith("ytsearch1:"):  # linha de texto (app.js: start): baixa o primeiro resultado da busca
             query = entry["title"] = url.removeprefix("ytsearch1:")
             found = search(query)[:1]
             if not found:
-                return library.finish(entry, "fail", ["note.noResult", {"query": query}])
+                return end("fail", ["note.noResult", {"query": query}])
             url = entry["url"] = found[0]["url"]
         while True:
             try:
                 with YoutubeDL(build_options(p, make_hook(rid), stage)) as ydl:
                     info = ydl.extract_info(url, download=False, process=False)
-                    if info is None:  # já está no archive: o yt-dlp nem extrai
-                        previous = next((h for h in reversed(library.history) if h["url"] == url), None)
-                        if previous:
-                            entry.update(title=previous["title"], thumb=previous["thumb"])
-                        return library.finish(entry, "skipped", "note.alreadyDownloaded")
+                    if info is None:  # já está no archive: o yt-dlp nem extrai (o app acha o título no histórico)
+                        return end("skipped", "note.alreadyDownloaded")
                     entry.update(title=clean_title(info.get("title")) or url, thumb=best_thumb(info))
-                    gui.js("rowInfo", rid, entry["title"], entry["thumb"])
+                    js("rowInfo", rid, entry["title"], entry["thumb"])
                     is_video = info.get("_type", "video") == "video"
                     if is_video and not p.get("force") and ydl.in_download_archive(info):
-                        return library.finish(entry, "skipped", "note.alreadyDownloaded")
-                    if rid in library.cancelled:
+                        return end("skipped", "note.alreadyDownloaded")
+                    if stopping.get(rid) == "cancel":
                         raise DownloadCancelled()
                     try:
                         result = ydl.process_ie_result(info, download=True) or {}
@@ -226,12 +206,12 @@ def run_job(job):
         if p.get("normalize") and p["quality"] in AUDIO_QUALITIES:
             for f in list(stage.rglob("*")):
                 if f.suffix.lower() in (".mp3", ".m4a"):
-                    media.normalize(f, rid)
+                    ffmpeg.normalize(f, rid)
         moved = deliver(stage, p["folder"]) if stage.exists() else {}
         files = [d for d in moved.values() if d.suffix.lower() in MEDIA_EXT]
         if p.get("follow"):
-            if not files:  # nada novo: nem aparece na lista
-                return gui.js("rowRemove", rid)
+            if not files:
+                return {"state": "nothing"}
             notes.insert(0, ["note.newVideos", {"n": len(files)}])
         downloads = result.get("requested_downloads") or []
         if downloads:
@@ -245,97 +225,19 @@ def run_job(job):
             entry["file"] = entry["files"][0]
             if not p.get("follow"):
                 notes.insert(0, ["note.files", {"n": len(files)}])
-        library.finish(entry, "done", notes)
-        if p.get("watch") and entry["file"]:
-            overlay.watch_after(entry)
+        return end("done", notes)
     except DownloadCancelled:
-        if rid in library.paused and rid not in library.cancelled:
-            paused = True
-            gui.js("rowState", rid, "paused", "verb.paused")
-            return "paused"
-        # cancelado: a pasta de trabalho é apagada no finally
+        paused = stopping.get(rid) == "pause"
+        return {"state": "paused" if paused else "cancelled"}  # cancelado: a pasta de trabalho é apagada no finally
     except Exception as e:
         message = str(e).replace("ERROR: ", "")
         if p.get("follow"):
-            library.finish(entry, "fail", ["note.followFailed", {"error": message[:120]}])
-        else:
-            library.finish(entry, "fail", message[:150])
+            return end("fail", ["note.followFailed", {"error": message[:120]}])
+        return end("fail", message[:150])
     finally:
         if not paused:  # já vazia se deu certo; app fechado no meio ou pausado: fica, para retomar
             shutil.rmtree(stage, ignore_errors=True)
-        library.paused.discard(rid)
-        gui.drop_progress(rid)
-
-
-def worker():
-    while True:
-        with _queue:
-            while not waiting:
-                _queue.wait()
-            job = waiting.pop(0)
-        result = None
-        try:
-            if job["id"] not in library.cancelled:
-                with win32.keep_awake():
-                    result = run_job(job)
-        finally:
-            library.cancelled.discard(job["id"])
-            if result == "paused":
-                library.set_paused(job["id"], True)
-            else:
-                library.drop_pending(job["id"])
-
-
-def start_workers():
-    for _ in range(WORKERS):
-        threading.Thread(target=worker, daemon=True).start()
-
-
-def enqueue(job, remember=True):
-    """Coloca na fila. `remember`: grava em pending.json para retomar se o app fechar no meio."""
-    if remember:
-        library.add_pending(job)
-    with _queue:
-        waiting.append(job)
-        _queue.notify()
-
-
-def bump(rid):
-    """"Baixar a seguir": passa para o começo da fila."""
-    with _queue:
-        job = next((j for j in waiting if j["id"] == rid), None)
-        if job:
-            waiting.remove(job)
-            waiting.insert(0, job)
-
-
-def pause(rid):
-    """Na fila: sai dela. Baixando: o hook para o download na próxima atualização (run_job avisa a interface)."""
-    with _queue:
-        job = next((j for j in waiting if j["id"] == rid), None)
-        if job:
-            waiting.remove(job)
-    if job:
-        library.set_paused(rid, True)
-        gui.js("rowState", rid, "paused", "verb.paused")
-    else:
-        library.paused.add(rid)
-
-
-def unpause(rid):
-    job = library.set_paused(rid, False)
-    if job:
-        gui.js("rowState", rid, "queued", "verb.queued")
-        enqueue(job, remember=False)
-
-
-def discard_paused(rid):
-    """O "×" num pausado: ele não está rodando, então apaga aqui o que já tinha baixado."""
-    job = library.pending_job(rid)
-    if job and job.get("paused"):
-        library.drop_pending(rid)
-        shutil.rmtree(Path(job["params"]["folder"]) / f".vd-{rid[:8]}", ignore_errors=True)
-        library.cancelled.discard(rid)
+        stopping.pop(rid, None)
 
 
 # ---------- prévia e busca ----------
@@ -383,31 +285,29 @@ def search(query):
 
 # ---------- canais e playlists acompanhados ----------
 
-def follow(url):
-    """Passa a acompanhar um canal/playlist. O que já existe é marcado como visto: só os novos serão baixados."""
-    settings = library.settings
-    if re.search(r"youtube\.com/(@[^/?#]+|channel/[^/?#]+|c/[^/?#]+|user/[^/?#]+)/?$", url):
-        url = url.rstrip("/") + "/videos"  # canal: a aba de vídeos, do mais novo para o mais antigo
-    channel = url.endswith("/videos")
-    known = next((f for f in settings["follows"] if f["url"] == url), None)
-    if known:
-        return {"title": known["title"], "already": True}
-    opts = base_opts(extract_flat="in_playlist", **({"playlistend": 50} if channel else {}))
-    with YoutubeDL(opts) as ydl:
+def follow(url, quality):
+    """Começa a acompanhar um canal/playlist. O que já existe é marcado como visto: só os novos serão baixados."""
+    channel = url.endswith("/videos")  # do mais novo para o mais antigo
+    with YoutubeDL(base_opts(extract_flat="in_playlist", **({"playlistend": 50} if channel else {}))) as ydl:
         info = ydl.extract_info(url, download=False)
-    library.archive_add([e for e in info.get("entries") or [] if e.get("id")], settings["quality"])
-    title = clean_title(info.get("title")) or url
-    settings["follows"].append({"url": url, "title": title, "quality": settings["quality"], "channel": channel})
-    library.save_settings()
-    return {"title": title, "already": False}
+    path = archive_for(quality)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:  # o mesmo formato de linha que o yt-dlp usa
+        for e in info.get("entries") or []:
+            if e.get("id"):
+                f.write(f"{(e.get('ie_key') or e.get('extractor_key') or 'Youtube').lower()} {e['id']}\n")
+    return {"url": url, "title": clean_title(info.get("title")) or url, "quality": quality, "channel": channel}
 
 
-def check_follows():
-    """Ao abrir o app: procura vídeos novos nos canais/playlists acompanhados."""
-    for f in library.settings["follows"]:
-        rid = str(uuid.uuid4())
-        gui.js("rowNew", rid, f["title"], None, "verb.checkingNew")
-        params = {"quality": f["quality"], "playlist": True, "subs": False, "start": None, "end": None,
-                  "folder": library.settings["folder"], "layout": "canal" if f["channel"] else "playlist",
-                  "follow": "channel" if f["channel"] else "playlist"}
-        enqueue({"id": rid, "url": f["url"], "params": params}, remember=False)
+# ---------- assistir sem baixar ----------
+
+# até 720p em H.264 + AAC: o ffmpeg só copia (quase sem CPU) e qualquer player toca
+STREAM_FORMAT = "bv*[height<=720][vcodec^=avc1]+ba[ext=m4a]/b[height<=720]/bv*[height<=720]+ba/b"
+
+
+def stream(url):
+    """Os endereços do vídeo e do áudio no site; quem junta e entrega ao mini-player é src-tauri/src/stream.rs."""
+    with YoutubeDL(base_opts(format=STREAM_FORMAT, noplaylist=True)) as ydl:
+        info = ydl.extract_info(url, download=False)
+    return {"title": info.get("title") or url, "poster": best_thumb(info), "duration": info.get("duration"),
+            "inputs": [[f["url"], f.get("http_headers") or {}] for f in info.get("requested_formats") or [info]]}

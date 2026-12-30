@@ -2,7 +2,7 @@
 
    - No HTML: data-i18n="chave" (texto), data-i18n-html (texto com marcação), data-i18n-title (dica),
      data-i18n-ph (placeholder), data-i18n-aria (só aria-label). applyI18n() preenche tudo.
-   - No JS: t("chave", {variáveis}). Mensagens vindas do Python chegam como "chave" ou ["chave", {variáveis}]
+   - No JS: t("chave", {variáveis}). Mensagens vindas do app chegam como "chave" ou ["chave", {variáveis}]
      e passam por tr(); um texto que não é chave (ex.: erro do yt-dlp, título de vídeo) aparece como veio.
    - Para adicionar um idioma: um bloco novo em STRINGS com as mesmas chaves (o que faltar cai no português). */
 
@@ -11,7 +11,7 @@ const STRINGS = {
     // janela e cabeçalho
     "tb.min": "Minimizar", "tb.max": "Maximizar", "tb.restore": "Restaurar", "tb.close": "Fechar",
     "app.tagline": "Cole ou arraste links, ou digite para buscar no YouTube.",
-    "nav.follows": "Acompanhando", "nav.browser": "Botão do navegador", "nav.language": "Idioma",
+    "nav.follows": "Acompanhando", "nav.browser": "Botão do navegador", "nav.update": "Atualizações", "nav.language": "Idioma",
     // entrada e opções
     "clip.copied": "Link copiado", "btn.download": "Baixar", "btn.dismiss": "Dispensar", "btn.paste": "Colar",
     "links.placeholder": "https://...  (um link por linha) ou o nome de um vídeo", "links.aria": "Links ou busca",
@@ -52,7 +52,7 @@ const STRINGS = {
     "player.markedA": "Início: {t}", "player.markedB": "Fim: {t}", "player.badRange": "O fim precisa ser depois do início",
     "player.needMarks": "Marque o início (A) e o fim (B) primeiro", "player.loopOn": "Repetindo o trecho", "player.loopOff": "Repetição desligada",
     "player.cutStarted": "Salvando: acompanhe na lista de downloads",
-    // notas e mensagens (muitas vêm do Python)
+    // notas e mensagens (muitas vêm do app)
     "note.noSubs": "Sem legendas: o YouTube recusou o download delas.",
     "note.newVideos": "{n} vídeo(s) novo(s)", "note.files": "{n} arquivo(s)",
     "note.split": "Dividido em {n} partes, na pasta \"{folder}\".",
@@ -70,7 +70,8 @@ const STRINGS = {
     "msg.copied": "Arquivo copiado. Cole (Ctrl+V) onde quiser enviar.",
     "msg.alreadySmall": "Esse arquivo já tem {size}, cabe em {mb} MB.",
     "msg.openFailed": "Não deu para abrir esse vídeo: {error}",
-    "msg.ytdlpUpdated": "yt-dlp atualizado. Reabra o app para usar a versão nova.",
+    "msg.ytdlpUpdated": "yt-dlp atualizado: a versão nova vale a partir do próximo uso.",
+    "msg.engineStopped": "O motor de downloads parou. Tente de novo.",
     "msg.pasteFirst": "Cole pelo menos um link para baixar.",
     "msg.looksSearch": "Isso parece uma busca: escolha um resultado abaixo, ou cole um link.",
     "msg.dropLink": "Solte um link (do navegador, por exemplo).",
@@ -92,6 +93,9 @@ const STRINGS = {
     "follows.title": "Canais e playlists acompanhados",
     "follows.text": "Sempre que você abre o app, os vídeos novos deles são baixados sozinhos. Para acompanhar um, cole o link do canal ou da playlist e clique em Acompanhar na prévia.",
     "follows.none": "Nenhum por enquanto.", "follows.stop": "Parar de acompanhar",
+    "update.title": "Atualizações do app", "update.check": "Verificar atualizações", "update.checking": "Verificando...",
+    "update.none": "Versão {v}: é a mais recente.", "update.found": "A versão {new} está disponível. A sua é a {v}.",
+    "update.failed": "Não foi possível verificar. Confira a internet e tente de novo.", "update.open": "Abrir página de download",
     "browser.title": "Botão do navegador",
     "browser.text1": "Um botão no navegador que, num vídeo, manda o link direto para o app: um clique e o download começa.",
     "browser.text2": "Dá para usar como extensão (com o ícone do app na barra do navegador e no clique direito) ou como favorito. As instruções abrem no seu navegador.",
@@ -147,7 +151,7 @@ const STRINGS = {
   en: {
     "tb.min": "Minimize", "tb.max": "Maximize", "tb.restore": "Restore", "tb.close": "Close",
     "app.tagline": "Paste or drag links, or type to search YouTube.",
-    "nav.follows": "Following", "nav.browser": "Browser button", "nav.language": "Language",
+    "nav.follows": "Following", "nav.browser": "Browser button", "nav.update": "Updates", "nav.language": "Language",
     "clip.copied": "Copied link", "btn.download": "Download", "btn.dismiss": "Dismiss", "btn.paste": "Paste",
     "links.placeholder": "https://...  (one link per line) or a video name", "links.aria": "Links or search",
     "quality.aria": "Quality", "quality.best": "Best", "quality.bestH": "Best ({h}p)",
@@ -203,7 +207,8 @@ const STRINGS = {
     "msg.copied": "File copied. Paste it (Ctrl+V) wherever you want to send it.",
     "msg.alreadySmall": "This file is already {size}, it fits in {mb} MB.",
     "msg.openFailed": "Couldn't open this video: {error}",
-    "msg.ytdlpUpdated": "yt-dlp updated. Reopen the app to use the new version.",
+    "msg.ytdlpUpdated": "yt-dlp updated: the new version is used from the next download on.",
+    "msg.engineStopped": "The download engine stopped. Try again.",
     "msg.pasteFirst": "Paste at least one link to download.",
     "msg.looksSearch": "That looks like a search: pick a result below, or paste a link.",
     "msg.dropLink": "Drop a link (from the browser, for example).",
@@ -223,6 +228,9 @@ const STRINGS = {
     "follows.title": "Followed channels and playlists",
     "follows.text": "Every time you open the app, their new videos are downloaded automatically. To follow one, paste the channel or playlist link and click Follow in the preview.",
     "follows.none": "None yet.", "follows.stop": "Stop following",
+    "update.title": "App updates", "update.check": "Check for updates", "update.checking": "Checking...",
+    "update.none": "Version {v} is the latest.", "update.found": "Version {new} is available. Yours is {v}.",
+    "update.failed": "Could not check. Look at the internet connection and try again.", "update.open": "Open the download page",
     "browser.title": "Browser button",
     "browser.text1": "A button in your browser that sends the video you're watching straight to the app: one click and the download starts.",
     "browser.text2": "Use it as an extension (with the app icon on the browser toolbar and in the right-click menu) or as a bookmark. The instructions open in your browser.",
@@ -282,7 +290,7 @@ function t(key, vars = {}) {
   return text.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? "");
 }
 
-/** Mensagem do Python: "chave", ["chave", {variáveis}] ou um texto qualquer (aparece como veio). */
+/** Mensagem do app: "chave", ["chave", {variáveis}] ou um texto qualquer (aparece como veio). */
 function tr(message) {
   if (Array.isArray(message)) {
     const vars = message[1] || {};

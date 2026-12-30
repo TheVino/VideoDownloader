@@ -1,5 +1,5 @@
-"""Confere o .exe distribuído por dentro, sem abrir janela: "Video Downloader.exe" --self-test resultado.txt
-Sai com 0 se tudo o que o app precisa está no pacote e funciona. Usado por tools/build_exe.py."""
+"""Confere o motor distribuído por dentro: "Video Downloader Engine.exe" --self-test resultado.txt
+Sai com 0 se tudo o que ele precisa está no pacote e funciona. Usado por tools/build.py."""
 import subprocess
 import tempfile
 import traceback
@@ -7,25 +7,20 @@ from pathlib import Path
 
 
 def checks():
-    from . import downloads, main, media  # noqa: F401 - importa tudo que o app usa (pywebview, .NET, yt-dlp)
-    from .config import APP_DIR, ICON, NO_WINDOW, WEB_DIR
-    import clr
+    from . import downloads, ffmpeg
+    from .config import NO_WINDOW
     import yt_dlp
-    clr.AddReference("System.Windows.Forms")
-    import System.Windows.Forms  # noqa: F401 - bandeja e área de transferência
     import yt_dlp_ejs  # noqa: F401
-    for path in (ICON, WEB_DIR / "index.html", APP_DIR / "browser-extension" / "manifest.json"):
-        assert Path(path).exists(), path
     yield f"yt-dlp {yt_dlp.version.__version__} ({yt_dlp.__file__})"
     run = lambda *args: subprocess.run([str(a) for a in args], capture_output=True, encoding="utf-8", check=True,
                                        creationflags=NO_WINDOW).stdout.splitlines()[0]
     yield run(downloads.DENO, "--version") + f" ({downloads.DENO})"
-    yield run(media.FFMPEG, "-version") + f" ({media.FFMPEG})"
+    yield run(ffmpeg.FFMPEG, "-version") + f" ({ffmpeg.FFMPEG})"
     with tempfile.TemporaryDirectory() as tmp:
         clip = Path(tmp) / "clip.mp4"
-        subprocess.run([str(media.FFMPEG), "-v", "error", "-f", "lavfi", "-i", "testsrc=d=2", str(clip)], check=True,
+        subprocess.run([str(ffmpeg.FFMPEG), "-v", "error", "-f", "lavfi", "-i", "testsrc=d=2", str(clip)], check=True,
                        creationflags=NO_WINDOW)
-        assert 1.9 < media.media_duration(clip) < 2.1
+        assert 1.9 < ffmpeg.media_duration(clip) < 2.1
     with yt_dlp.YoutubeDL(downloads.base_opts()) as ydl:
         assert ydl.params["js_runtimes"]["deno"]["path"] == downloads.DENO
     yield "ok"

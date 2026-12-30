@@ -11,7 +11,8 @@ from .config import APP_NAME, ICON
 BACKGROUND = "#0e0a1a"  # o mesmo --page do css/theme.css: evita um clarão branco ao abrir
 MIN_SIZE = (760, 640)   # o mesmo MIN_W/MIN_H de web/js/app.js
 # O WebView2 abre um processo para cada função. Aqui a placa de vídeo, a rede e o áudio ficam no processo principal
-# dele, e as duas janelas dividem um só para as páginas: com o mini-player aberto, 5 processos em vez de 9.
+# dele, e as duas janelas dividem um só para as páginas: com o mini-player aberto, 4 processos em vez de 9
+# (o quinto, do registro de falhas, é encerrado em gui.end_crash_reporter).
 # (ElasticOverscroll repete o que o pywebview pede: só vale a última lista de --disable-features.)
 WEBVIEW_ARGS = ("--in-process-gpu --renderer-process-limit=1 --enable-features=NetworkServiceInProcess2 "
                 "--disable-features=ElasticOverscroll,AudioServiceOutOfProcess")

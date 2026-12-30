@@ -76,7 +76,8 @@ variável de ambiente `VIDEODOWNLOADER_DATA` com outra pasta.
   `media.py` troca a medição de duração do yt-dlp por `ffmpeg -i`.
 - **deno** é o runtime JavaScript que o yt-dlp usa para o YouTube; sem ele faltam formatos.
 - **Ícone na barra de tarefas** definido na própria janela (`win32.set_taskbar_identity`): o Windows ignora o ID
-  do processo de apps empacotados.
+  do processo de apps empacotados. No .exe distribuído ela não é definida: o atalho fixado e a janela precisam ter a
+  mesma identidade, senão viram dois ícones na barra.
 - **Barra de título própria.** A janela não tem a moldura do Windows (`main.py: frameless`); a barra fica no
   `index.html`. Por isso o app mesmo arrasta, redimensiona (bordas `.rz`) e maximiza (`gui.toggle_maximize`, que
   respeita a barra de tarefas). O encaixe automático do Windows 11 (arrastar para a borda da tela) não existe aqui.
@@ -100,7 +101,8 @@ variável de ambiente `VIDEODOWNLOADER_DATA` com outra pasta.
   processos do app abertos.
 - **Poucos processos** (`main.py: WEBVIEW_ARGS`). O WebView2 abriria um processo para cada função (GPU, rede, áudio,
   uma página por janela). As opções juntam GPU, rede e áudio no processo principal dele e usam um só para as páginas:
-  5 processos, com ou sem o mini-player, contra 7 e 9 antes. São opções do Chromium, que ele pode ignorar no futuro: o
+  4 processos, com ou sem o mini-player, contra 7 e 9 antes (o quinto, o Crashpad, registra falhas do WebView2, não tem
+  opção para desligar e é encerrado em `gui.end_crash_reporter`). São opções do Chromium, que ele pode ignorar no futuro: o
   app continua funcionando, só com mais processos.
 - **Nada sobra depois de fechar** (`win32.children_die_with_me`). O app e tudo o que ele abre ficam num job do Windows
   que morre junto, mesmo se o app travar. Por isso pasta e navegador abrem pelo Explorer (`win32.open_outside`): dentro

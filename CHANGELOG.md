@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- The app pinned to the taskbar no longer opens as a second item with a blank icon.
+- One process less in the Task Manager: the WebView2 crash reporter ends as soon as the window opens.
+
 ## 1.0.0
 
 First release as a Windows program that needs no Python.

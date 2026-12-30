@@ -81,7 +81,7 @@ Your videos are never deleted. Settings, history and the updated yt-dlp are stor
 - Videos that need a login, a purchase or DRM are not supported.
 - A saved clip can start a few seconds before the mark, because it is cut without converting the video again. A GIF starts exactly at the mark.
 - The window has its own title bar, so dragging it to the edge of the screen does not snap it.
-- In the Task Manager the app shows five processes: the app and the WebView2 that draws its windows. ffmpeg and deno (which yt-dlp uses for some sites) appear only while they work.
+- In the Task Manager the app shows four processes: the app and the WebView2 that draws its windows. ffmpeg and deno (which yt-dlp uses for some sites) appear only while they work.
 
 ## Build from source
 

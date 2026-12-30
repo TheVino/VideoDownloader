@@ -53,6 +53,31 @@ def children_die_with_me():
     kernel32.AssignProcessToJobObject(job, ctypes.c_void_p(kernel32.GetCurrentProcess()))
 
 
+class _PROCESSENTRY(ctypes.Structure):  # PROCESSENTRY32W
+    _fields_ = [("size", wt.DWORD), ("usage", wt.DWORD), ("pid", wt.DWORD), ("heap", ctypes.c_size_t),
+                ("module", wt.DWORD), ("threads", wt.DWORD), ("parent", wt.DWORD), ("priority", wt.LONG),
+                ("flags", wt.DWORD), ("exe", wt.WCHAR * 260)]
+
+
+def end_child(parent, marker):
+    """Encerra o filho direto de `parent` (pid) que tem `marker` na linha de comando. True se encerrou."""
+    kernel32.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
+    snapshot = ctypes.c_void_p(kernel32.CreateToolhelp32Snapshot(0x2, 0))  # TH32CS_SNAPPROCESS
+    entry, ended = _PROCESSENTRY(ctypes.sizeof(_PROCESSENTRY)), False
+    more = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+    while more:
+        if entry.parent == parent:
+            handle = ctypes.c_void_p(kernel32.OpenProcess(0x1001, False, entry.pid))  # TERMINATE | QUERY_LIMITED
+            line = ctypes.create_string_buffer(65536)  # UNICODE_STRING (16 bytes) seguido do texto
+            if handle and not ctypes.windll.ntdll.NtQueryInformationProcess(handle, 60, line, len(line), None) \
+                    and marker in line.raw[16:].decode("utf-16-le", "replace"):  # 60 = ProcessCommandLineInformation
+                ended = bool(kernel32.TerminateProcess(handle, 0))
+            kernel32.CloseHandle(handle)
+        more = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+    kernel32.CloseHandle(snapshot)
+    return ended
+
+
 def open_outside(path):
     """Abre uma pasta ou arquivo no programa padrão, fora da árvore de processos do app."""
     subprocess.Popen(["explorer", str(path)])

@@ -10,7 +10,7 @@ import urllib.parse
 from pathlib import Path
 
 from . import win32
-from .config import APP_HOST, APP_ID, APP_NAME, ENTRY_SCRIPT, ICON, LAUNCHER, MEDIA_HOST, WEB_DIR
+from .config import APP_HOST, APP_ID, APP_NAME, ENTRY_SCRIPT, FROZEN, ICON, LAUNCHER, MEDIA_HOST, WEB_DIR
 
 window = None    # janela principal (pywebview)
 api = None       # objeto exposto ao JS (api.Api); o overlay usa o mesmo
@@ -166,7 +166,8 @@ def relaunch_command():
 def on_shown():
     global hwnd
     hwnd = window.native.Handle.ToInt64()
-    win32.set_taskbar_identity(hwnd, APP_ID, APP_NAME, ICON, relaunch_command())
+    if not FROZEN:  # no .exe distribuído vale a identidade dele: com outra, o atalho fixado e a janela viram dois ícones
+        win32.set_taskbar_identity(hwnd, APP_ID, APP_NAME, ICON, relaunch_command())
     # sem moldura, o Windows deixa de minimizar pelo ícone da barra de tarefas; estes estilos devolvem isso
     win32.set_style(handle(), win32.MINIMIZEBOX | win32.SYSMENU)
     win32.set_round_corners(handle(), True)
@@ -192,4 +193,14 @@ def on_closing():
 
 def open_ui():
     window.events.loaded -= open_ui
+    window.events.loaded += end_crash_reporter
     serve(window, "index.html")
+
+
+def end_crash_reporter():
+    """O WebView2 abre um processo só para registrar as próprias falhas (Crashpad) e não tem opção para desligá-lo.
+    O app não usa esses registros; o WebView2 segue normal sem ele."""
+    window.events.loaded -= end_crash_reporter
+    pids = []
+    ui_invoke(lambda: pids.append(window.native.webview.CoreWebView2.BrowserProcessId))
+    win32.end_child(pids[0], "--type=crashpad-handler")

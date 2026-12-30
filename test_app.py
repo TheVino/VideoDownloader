@@ -1,10 +1,13 @@
 """Testes da lógica que não precisa de janela nem de internet: python test_app.py"""
 import json
+import os
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
-from app import downloads, integration, media, ytdlp
+from app import downloads, integration, media, win32, ytdlp
 
 ROOT = Path(__file__).resolve().parent
 
@@ -21,6 +24,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(integration.external_url("https://a.example/v"), "https://a.example/v")
         for bad in ("videodownloader://add?url=file%3A%2F%2F%2FC%3A%2Fx.exe", "C:\\x.exe", "--flag"):
             self.assertIsNone(integration.external_url(bad))
+
+    def test_end_child(self):
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "--type=x"])
+        self.assertFalse(win32.end_child(os.getpid(), "--type=y"))
+        self.assertIsNone(child.poll())
+        self.assertTrue(win32.end_child(os.getpid(), "--type=x"))
+        child.wait(5)
 
     def test_fits_in_size(self):
         self.assertEqual(media.parts_needed(60, 10), 1)

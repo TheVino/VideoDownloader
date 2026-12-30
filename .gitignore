@@ -1,0 +1,28 @@
+.venv/
+__pycache__/
+*.py[cod]
+build/
+dist/
+
+# the development launcher, compiled from tools/launcher.cs
+/Video Downloader.exe
+
+# app data (normally in %USERPROFILE%\.videodownloader) and unfinished downloads
+.videodownloader/
+settings.json
+!.vscode/settings.json
+history.json
+pending.json
+positions.json
+archive-*.txt
+ipc.port
+.vd-*/
+cookies*.txt
+.env
+
+# knowledge graph of the code (graphify)
+graphify-out/
+.claude/settings.local.json
+.superpowers/
+Thumbs.db
+Desktop.ini

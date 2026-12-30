@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Video Downloader</title>
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- barra de título própria (a janela não tem a do Windows): arrastar move, clique duplo maximiza -->
+<div class="titlebar" id="titlebar">
+  <img class="tb-icon" src="img/icon.svg" alt="">
+  <span class="tb-title">Video Downloader</span>
+  <button class="tb-btn" id="tb-min" data-i18n-title="tb.min" data-i18n-aria="tb.min">
+    <svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></button>
+  <button class="tb-btn" id="tb-max" data-i18n-title="tb.max" data-i18n-aria="tb.max">
+    <svg viewBox="0 0 10 10" class="max"><rect x=".5" y=".5" width="9" height="9"/></svg>
+    <svg viewBox="0 0 10 10" class="restore"><rect x=".5" y="2.5" width="7" height="7"/><path d="M2.5 2.5V.5h7v7h-2"/></svg></button>
+  <button class="tb-btn close" id="tb-close" data-i18n-title="tb.close" data-i18n-aria="tb.close">
+    <svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
+</div>
+<!-- bordas para redimensionar (sem a moldura do Windows, quem redimensiona é o app) -->
+<div class="rz" data-edge="n"></div><div class="rz" data-edge="s"></div><div class="rz" data-edge="w"></div><div class="rz" data-edge="e"></div>
+<div class="rz" data-edge="nw"></div><div class="rz" data-edge="ne"></div><div class="rz" data-edge="sw"></div><div class="rz" data-edge="se"></div>
+
+<header>
+  <div>
+    <h1>Video Downloader</h1>
+    <p class="muted" data-i18n="app.tagline"></p>
+  </div>
+  <nav class="head-links">
+    <button class="link" id="open-follows" data-i18n="nav.follows"></button>
+    <button class="link" id="open-browser" data-i18n="nav.browser"></button>
+    <div class="field frame small"><select id="lang" data-i18n-aria="nav.language">
+      <option value="pt">Português (BR)</option><option value="en">English</option>
+    </select></div>
+  </nav>
+</header>
+
+<div class="clip frame" id="clip" hidden>
+  <span class="muted" data-i18n="clip.copied"></span>
+  <span class="url" id="clip-url"></span>
+  <button class="btn frame small" id="clip-go" data-i18n="btn.download"></button>
+  <button class="x" id="clip-no" data-i18n-aria="btn.dismiss">×</button>
+</div>
+
+<div class="input-row">
+  <div class="field frame"><textarea id="links" spellcheck="false" data-i18n-ph="links.placeholder" data-i18n-aria="links.aria"></textarea></div>
+  <div class="input-side">
+    <button class="btn frame big primary" id="go" data-i18n="btn.download"></button>
+    <button class="btn frame small" id="paste" data-i18n="btn.paste"></button>
+  </div>
+</div>
+<div id="preview"></div>
+
+<div class="opts">
+  <fieldset class="seg" id="quality" data-i18n-aria="quality.aria"></fieldset>
+  <label class="check"><input type="checkbox" id="playlist"> <span data-i18n="opt.playlist"></span></label>
+</div>
+<div class="opts">
+  <label class="check video-only"><input type="checkbox" id="subs"> <span data-i18n="opt.subs"></span></label>
+  <label class="check" data-i18n-title="opt.sponsorTip"><input type="checkbox" id="sponsor"> <span data-i18n="opt.sponsor"></span></label>
+  <label class="check" data-i18n-title="opt.chaptersTip"><input type="checkbox" id="chapters"> <span data-i18n="opt.chapters"></span></label>
+  <label class="check audio-only" data-i18n-title="opt.normalizeTip"><input type="checkbox" id="normalize"> <span data-i18n="opt.normalize"></span></label>
+  <label class="check" data-i18n-title="opt.watchTip"><input type="checkbox" id="watch"> <span data-i18n="opt.watch"></span></label>
+</div>
+<div class="opts">
+  <div class="inline range" data-i18n-title="range.tip">
+    <span class="muted" data-i18n="range.from"></span>
+    <div class="field frame small"><input id="from" placeholder="0:00" data-i18n-aria="range.startAria"></div>
+    <span class="muted" data-i18n="range.to"></span>
+    <div class="field frame small"><input id="to" data-i18n-ph="range.end" data-i18n-aria="range.endAria"></div>
+  </div>
+  <div class="inline layout">
+    <span class="muted" data-i18n="layout.label"></span>
+    <div class="field frame small">
+      <select id="layout" data-i18n-aria="layout.label">
+        <option value="" data-i18n="layout.none"></option>
+        <option value="canal" data-i18n="layout.channel"></option>
+        <option value="playlist" data-i18n="layout.playlist"></option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="dest">
+  <span class="muted" data-i18n="dest.label"></span>
+  <span class="path" id="folder"></span>
+  <button class="btn frame" id="change" data-i18n="btn.change"></button>
+  <button class="btn frame" id="open" data-i18n="btn.openFolder"></button>
+</div>
+
+<div class="queue-head">
+  <div class="field frame small"><input id="search" type="search" data-i18n-ph="search.placeholder" data-i18n-aria="search.placeholder"></div>
+  <button class="btn frame small" id="clear" data-i18n="btn.clearDone"></button>
+</div>
+<p class="seen-note" id="seen-note" hidden>
+  <span id="seen-text"></span>
+  <button class="link" id="seen-trash"></button>
+  <button class="link" id="seen-cancel" data-i18n="act.cancel" hidden></button>
+</p>
+<section id="queue">
+  <p id="empty" class="muted" data-i18n-html="empty"></p>
+</section>
+<p id="status"></p>
+
+<dialog id="player" class="modal">
+  <div class="frame">
+    <div class="modal-head">
+      <span class="title" id="player-title"></span>
+      <span id="player-flash"></span>
+      <button class="btn frame small" id="to-overlay" data-i18n-title="player.overlayTip">Overlay</button>
+      <button class="btn frame small" id="to-pip" data-i18n-title="player.pipTip">PiP</button>
+      <button class="btn frame small" data-close data-i18n="tb.close"></button>
+    </div>
+    <video id="video" controls autofocus></video>
+    <div class="player-tools">
+      <button class="link picture" id="snap" data-i18n="player.snap" data-i18n-title="player.snapTip"></button>
+      <button class="link" id="mark-a" data-i18n="player.markA" data-i18n-title="player.markTip"></button>
+      <button class="link" id="mark-b" data-i18n="player.markB" data-i18n-title="player.markTip"></button>
+      <span class="muted" id="clip-range"></span>
+      <span class="clip-actions" id="clip-actions" hidden>
+        <button class="link" id="loop" data-i18n="player.loop"></button>
+        <button class="link" id="save-cut" data-i18n="player.saveCut" data-i18n-title="player.saveCutTip"></button>
+        <button class="link picture" id="save-gif" data-i18n="player.gif" data-i18n-title="player.gifTip"></button>
+        <button class="link" id="clear-marks" data-i18n="player.clear"></button>
+      </span>
+    </div>
+    <div class="chapters" id="chapter-list"></div>
+    <p class="keys muted" data-i18n-html="player.keys"></p>
+  </div>
+</dialog>
+
+<dialog id="follows" class="modal">
+  <div class="frame">
+    <div class="modal-head">
+      <span class="title" data-i18n="follows.title"></span>
+      <button class="btn frame small" data-close autofocus data-i18n="tb.close"></button>
+    </div>
+    <p class="muted" data-i18n="follows.text"></p>
+    <ul class="follow-list" id="follow-list"></ul>
+  </div>
+</dialog>
+
+<dialog id="browser" class="modal">
+  <div class="frame">
+    <div class="modal-head">
+      <span class="title" data-i18n="browser.title"></span>
+      <button class="btn frame small" data-close autofocus data-i18n="tb.close"></button>
+    </div>
+    <p data-i18n="browser.text1"></p>
+    <p data-i18n="browser.text2"></p>
+    <div class="bookmarklet-row">
+      <button class="btn frame" id="open-bookmarklet" data-i18n="browser.open"></button>
+    </div>
+  </div>
+</dialog>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Video Downloader</title>
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="css/theme.css">
+<style>
+/* Aberta no navegador (não no app): de dentro do app não dá para arrastar um link até a barra de favoritos. */
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.6 var(--font); }
+main { max-width: 640px; margin: 0 auto; padding: 40px 32px; }
+h1 { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; font-size: 28px; line-height: 1.2; }
+h1 img { width: 34px; height: 34px; }
+h2 { margin: 32px 0 4px; font-size: 19px; }
+h3 { margin: 20px 0 0; font-size: 16px; color: var(--cyan); }
+.lead { margin: 0; color: var(--muted); }
+ol { padding-left: 22px; }
+li { margin: 8px 0; }
+kbd, code { font: inherit; color: var(--cyan); padding: 0 5px; border: 1px solid var(--line); }
+code { word-break: break-all; }
+.row { display: flex; gap: 16px; align-items: center; margin: 20px 0; flex-wrap: wrap; }
+#bookmarklet { display: inline-block; padding: 10px 22px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+               color: var(--cyan); text-decoration: none; background: var(--ink); border: 2px solid; border-image: var(--grad) 1; cursor: grab; }
+#bookmarklet:active { cursor: grabbing; }
+button { padding: 0; border: 0; background: none; color: var(--cyan); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+button:hover { text-decoration: underline; }
+.muted { color: var(--muted); font-size: 13px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--ink); background: var(--ok); padding: 1px 8px; margin-left: 8px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="img/icon.svg" alt=""><span data-i18n="bm.title"></span></h1>
+  <p class="lead" data-i18n="bm.lead"></p>
+
+  <h2><span data-i18n="bm.ext"></span> <span class="tag" data-i18n="bm.recommended"></span></h2>
+  <p class="lead" data-i18n="bm.extLead"></p>
+
+  <h3 data-i18n="bm.chrome"></h3>
+  <ol>
+    <li data-i18n-html="bm.c1"></li>
+    <li data-i18n-html="bm.c2"></li>
+    <li><span data-i18n-html="bm.c3"></span><br>
+      <code id="folder"></code> <button id="copy-folder" data-i18n="bm.copyPath"></button></li>
+    <li data-i18n-html="bm.c4"></li>
+    <li data-i18n-html="bm.c5"></li>
+  </ol>
+
+  <h3 data-i18n="bm.firefox"></h3>
+  <ol>
+    <li data-i18n-html="bm.f1"></li>
+    <li><span data-i18n-html="bm.f2"></span><br>
+      <code id="xpi"></code> <button id="copy-xpi" data-i18n="bm.copyPath"></button></li>
+    <li data-i18n-html="bm.f3"></li>
+    <li data-i18n-html="bm.f4"></li>
+    <li data-i18n-html="bm.f5"></li>
+  </ol>
+
+  <h2 data-i18n="bm.fav"></h2>
+  <p class="lead" data-i18n="bm.favLead"></p>
+  <ol>
+    <li data-i18n-html="bm.b1"></li>
+    <li data-i18n-html="bm.b2"></li>
+    <li data-i18n-html="bm.b3"></li>
+  </ol>
+  <div class="row">
+    <!-- o mesmo protocolo de app/config.py (PROTOCOL), registrado no Windows por app/integration.py -->
+    <a id="bookmarklet" href="javascript:location.href='videodownloader://add?url='+encodeURIComponent(location.href)"
+       onclick="event.preventDefault(); alert(t('bm.dragHint'))" data-i18n="bm.button"></a>
+    <button id="copy-bookmarklet" data-i18n="bm.copyAddress"></button>
+  </div>
+  <p class="muted" data-i18n-html="bm.noDrag"></p>
+</main>
+<script src="js/i18n.js"></script>
+<script>
+// aberta no navegador (fora do app): segue o idioma do navegador
+setLanguage(navigator.language.startsWith("pt") ? "pt" : "en");
+document.title = t("bm.title");
+// a extensão fica ao lado da web/ (esta página): file:///F:/.../web/bookmarklet.html -> F:\...\browser-extension
+const localPath = (relative) => decodeURIComponent(new URL(relative, location.href).pathname).replace(/^\//, "").replaceAll("/", "\\");
+const folder = localPath("../browser-extension");
+const xpi = localPath("../browser-extension/video-downloader-firefox.xpi");  // gerado por tools/build_firefox_xpi.py
+document.getElementById("folder").textContent = folder;
+document.getElementById("xpi").textContent = xpi;
+
+async function copy(button, text) {
+  await navigator.clipboard.writeText(text);
+  button.textContent = t("bm.copied");
+}
+document.getElementById("copy-folder").onclick = (e) => copy(e.target, folder);
+document.getElementById("copy-xpi").onclick = (e) => copy(e.target, xpi);
+document.getElementById("copy-bookmarklet").onclick = (e) => copy(e.target, document.getElementById("bookmarklet").getAttribute("href"));
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+/* Mini-player (overlay). Cores em theme.css. */
+* { box-sizing: border-box; }
+button, input, textarea, select { font-family: inherit; }  /* elementos de formulário não herdam a fonte sozinhos */
+html, body { height: 100%; margin: 0; overflow: hidden; background: #000; user-select: none; }
+body { font: 13px/1.3 var(--font); color: var(--text); }
+video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+video::cue { background: rgba(8, 3, 18, .75); color: #fff; font-size: 16px; }
+
+/* moldura em degradê, só enquanto o mouse está em cima (é o "você pode mexer aqui") */
+body::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 2px solid transparent;
+              border-image: var(--grad) 1; opacity: 0; transition: opacity 200ms; }
+
+.bar { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+       opacity: 0; transition: opacity 200ms; }
+body:hover .bar, body:hover::after, body.paused .bar { opacity: 1; }
+.top { top: 0; background: linear-gradient(rgba(8, 3, 18, .85), transparent); cursor: move; }
+.bottom { bottom: 0; background: linear-gradient(transparent, rgba(8, 3, 18, .9)); padding-right: 22px; }
+.title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
+.count { color: var(--cyan); font-size: 11px; white-space: nowrap; }
+
+button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; background: none;
+         color: var(--cyan); cursor: pointer; flex: none; }
+button:hover { color: #fff; }
+button:disabled { opacity: .35; cursor: default; }
+button[hidden] { display: none; }
+button.on { color: #ffae00; }
+svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.solid svg { fill: currentColor; stroke: none; }
+#cc { font-weight: 700; font-size: 11px; line-height: 1; border: 1.5px solid currentColor; width: 26px; height: 18px; }
+
+.time { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
+input[type=range] { -webkit-appearance: none; appearance: none; height: 4px; background: rgba(255, 255, 255, .25); outline: none; cursor: pointer; min-width: 0; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: var(--cyan); border: 0;
+  clip-path: polygon(0 3px, 3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%); }
+#seek { flex: 1; background: var(--ticks, none), linear-gradient(90deg, #ffae00, #7e03aa var(--fill, 0%), rgba(255, 255, 255, .25) var(--fill, 0%)); }  /* --ticks: capítulos (overlay.js) */
+#volume { width: 56px; }
+#opacity { width: 48px; }
+.ico { display: grid; place-items: center; color: var(--cyan); opacity: .8; flex: none; }
+
+/* modo música: barra compacta com a capa */
+#cover { display: none; position: absolute; left: 0; top: 0; bottom: 0; aspect-ratio: 1; background: var(--ink) center / cover no-repeat; }
+body.music { background: var(--ink); }
+body.music video { display: none; }
+body.music #cover { display: block; }
+body.music .bar { left: auto; width: calc(100% - 100vh); right: 0; opacity: 1; background: none; }
+body.music .bottom { padding-right: 20px; }
+body.music #volume, body.music #opacity, body.music .ico, body.music #cc, body.music #corner { display: none; }
+
+/* aviso no centro (atalhos, opacidade, modo atravessar, fila) */
+#flash { position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: 90%; padding: 8px 14px; text-align: center;
+         background: rgba(8, 3, 18, .9); color: var(--cyan); font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 250ms; z-index: 2;
+         clip-path: polygon(0 6px, 6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%); }
+#flash.show { opacity: 1; }
+/* ajuda: atalhos e opção de atravessar automático */
+#help { position: absolute; inset: 38px 10px 44px; overflow: auto; padding: 10px 14px; background: rgba(8, 3, 18, .94);
+        display: none; font-size: 12px; line-height: 1.6; z-index: 1; }
+#help.show { display: block; }
+#help kbd { font: inherit; color: var(--cyan); }
+#help label { display: flex; gap: 8px; align-items: center; margin-top: 8px; cursor: pointer; }
+#help input { accent-color: #7e03aa; }
+
+/* alça de redimensionar */
+.grip { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; z-index: 3;
+        background: linear-gradient(135deg, transparent 50%, var(--cyan) 50%); opacity: 0; transition: opacity 200ms; }
+body:hover .grip { opacity: .8; }

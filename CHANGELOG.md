@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.0.0
+
+First release as a Windows program that needs no Python.
+
+- Downloads with a queue: up to three at a time, with pause, resume and priority. The queue survives closing the app.
+- Video in the best quality available, or audio in M4A or MP3. Part of a video, whole playlists, chapters and subtitles.
+- Search, preview before downloading, and watching without downloading.
+- Player with clips, GIF, picture of the frame and loop. It remembers where you stopped.
+- Mini-player on top of other windows and borderless games, with opacity, click-through mode and global shortcuts.
+- Followed channels and playlists, and a browser button.
+- ffmpeg and deno are included, and yt-dlp updates by itself.
+- Portuguese (pt-BR) and English, in the app and in the installer.
+
+Known limits:
+
+- Games in exclusive fullscreen hide the mini-player.
+- Videos that need a login, a purchase or DRM are not supported.

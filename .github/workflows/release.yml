@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      # actions/attest: sign the build provenance with GitHub's OIDC identity.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python test_app.py
+      - name: Inno Setup, if the runner does not have it
+        shell: pwsh
+        run: if (-not (Test-Path "C:/Program Files (x86)/Inno Setup 6/ISCC.exe")) { choco install innosetup -y --no-progress }
+      # Builds the portable zip, the installer and SHA256SUMS.txt, and runs the program's own self-test.
+      - name: Build
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          python tools/build_exe.py $v
+      # Lets anyone check with `gh attestation verify` that GitHub built the files from this repo.
+      - uses: actions/attest@v4
+        with:
+          subject-path: dist/*.exe, dist/*.zip
+      - name: Draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $files = Get-ChildItem dist -File | ForEach-Object FullName
+          gh release create '${{ github.ref_name }}' $files --draft --verify-tag --title 'VideoDownloader ${{ github.ref_name }}' --notes-file CHANGELOG.md

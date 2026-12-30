@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- mesmo desenho do assets/icon.ico (tools/make_icon.py): quadrado chanfrado com o degradê dos botões,
+       "play" apontando para baixo + base = vídeo + download -->
+  <defs>
+    <linearGradient id="g" x1="1" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ffae00"/>
+      <stop offset=".5" stop-color="#7e03aa"/>
+      <stop offset="1" stop-color="#00fffb"/>
+    </linearGradient>
+  </defs>
+  <path d="M2.56 15.36 15.36 2.56H61.44V48.64L48.64 61.44H2.56Z" fill="url(#g)"/>
+  <path d="M16 15.36H48L32 38.4Z" fill="#080312"/>
+  <rect x="16" y="44.8" width="32" height="5.44" fill="#080312"/>
+</svg>

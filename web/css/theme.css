@@ -1,0 +1,22 @@
+/* Fonte: Chakra Petch (cantos chanfrados nas letras, como os botões). Arquivos em fonts/, licença em fonts/OFL.txt.
+   Para trocar a fonte do app inteiro, mude só --font (e os @font-face). */
+@font-face { font-family: "Chakra Petch"; font-weight: 400; font-display: swap; src: url("../fonts/chakra-petch-400.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; font-display: swap; src: url("../fonts/chakra-petch-600.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: swap; src: url("../fonts/chakra-petch-700.woff2") format("woff2"); }
+
+/* Cores do app, compartilhadas pela janela principal (app.css) e pelo mini-player (overlay.css).
+   O degradê e o fundo escuro vêm do botão de referência; --page também está em app/main.py (BACKGROUND). */
+:root {
+  --grad: linear-gradient(-45deg, #ffae00, #7e03aa, #00fffb);  /* bordas, barras de progresso, seleção */
+  --ink: #080312;    /* fundo dos botões e campos */
+  --page: #0e0a1a;   /* fundo da janela */
+  --line: #2a2140;   /* bordas discretas */
+  --text: #ece8f7;
+  --muted: #8f88a8;
+  --cyan: #afffff;   /* texto dos botões e links */
+  --ok: #00fffb;     /* concluído */
+  --warn: #ffae00;   /* avisos, "já baixado" */
+  --err: #ff5c7a;    /* falhas */
+  --font: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}

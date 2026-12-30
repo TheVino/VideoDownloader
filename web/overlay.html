@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Overlay</title>
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/overlay.css">
+</head>
+<body class="paused">
+<video id="video"></video>
+<div id="cover"></div>
+
+<div class="bar top" id="top">
+  <span class="title" id="title"></span>
+  <span class="count" id="count"></span>
+  <button id="through" data-i18n-title="ov.throughTip" data-i18n-aria="ov.throughAria">
+    <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/><path d="M14 14l5 5"/></svg></button>
+  <button id="help-btn" data-i18n-title="ov.help" data-i18n-aria="ov.help">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/></svg></button>
+  <button id="corner" data-i18n-title="ov.corner" data-i18n-aria="ov.corner">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="12" y="12" width="7" height="7" fill="currentColor"/></svg></button>
+  <button id="back" data-i18n-title="ov.back" data-i18n-aria="ov.back">
+    <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 6H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg></button>
+  <button id="close" data-i18n-title="tb.close" data-i18n-aria="tb.close">
+    <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<div class="bar bottom">
+  <button class="solid" id="prev" data-i18n-title="ov.prev" data-i18n-aria="ov.prev" hidden><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+  <button class="solid" id="play" data-i18n-aria="ov.play"><svg viewBox="0 0 24 24" id="play-icon"></svg></button>
+  <button class="solid" id="next" data-i18n-title="ov.next" data-i18n-aria="ov.next" hidden><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  <span class="time" id="time">0:00</span>
+  <input type="range" id="seek" min="0" max="1000" value="0" data-i18n-aria="ov.position">
+  <button id="cc" data-i18n-title="ov.subs" data-i18n-aria="ov.subs" hidden>CC</button>
+  <button id="mute" data-i18n-aria="ov.sound"><svg viewBox="0 0 24 24" id="mute-icon"></svg></button>
+  <input type="range" id="volume" min="0" max="100" value="100" data-i18n-aria="ov.volume">
+  <span class="ico" data-i18n-title="ov.opacity"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16" fill="currentColor"/></svg></span>
+  <input type="range" id="opacity" min="20" max="100" step="5" value="100" data-i18n-aria="ov.opacity" data-i18n-title="ov.opacity">
+</div>
+<div id="flash"></div>
+<div id="help"><div id="keys"></div>
+  <label><input type="checkbox" id="auto"> <span data-i18n="ov.auto"></span></label></div>
+<div class="grip" id="grip" aria-hidden="true"></div>
+<script src="js/i18n.js"></script>
+<script src="js/overlay.js"></script>
+</body>
+</html>

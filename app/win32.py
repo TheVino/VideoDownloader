@@ -127,6 +127,13 @@ def start_rect(saved, w, h):
     return [(area.left + area.right - w) // 2, (area.top + area.bottom - h) // 2, w, h]
 
 
+def animations_on():
+    """False se você desligou os efeitos de animação nas configurações do Windows."""
+    on = wt.BOOL(True)
+    user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(on), 0)  # SPI_GETCLIENTAREAANIMATION
+    return bool(on.value)
+
+
 def bring_to_top(h):
     """Reafirma o "sempre no topo" sem ativar a janela."""
     user32.SetWindowPos(h, TOPMOST, 0, 0, 0, 0, NOMOVE | NOSIZE | NOACTIVATE)

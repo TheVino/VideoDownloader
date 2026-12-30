@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+
+- A light sweeps across the outline shown while the app opens, so it no longer looks frozen. It stays still if animations are turned off in Windows.
+
 ## 1.0.3
 
 - The window opens where you left it, with the same size. Before, Windows placed each new one a little lower and to the right.

@@ -6,11 +6,14 @@ import os
 import re
 import sys
 import threading
+import time
 import urllib.parse
 from pathlib import Path
 
 from . import win32
 from .config import APP_HOST, APP_ID, APP_NAME, ENTRY_SCRIPT, FROZEN, ICON, LAUNCHER, MEDIA_HOST, WEB_DIR
+
+SHINE_SECONDS = 1.1  # uma passada do brilho no esqueleto
 
 window = None    # janela principal (pywebview)
 api = None       # objeto exposto ao JS (api.Api); o overlay usa o mesmo
@@ -179,11 +182,13 @@ def on_before_show(saved_rect, rows):
 
 
 def show_skeleton(rows):
-    """Desenha os contornos da interface por cima do WebView2, que leva cerca de meio segundo para ligar.
-    Sai de cena em open_ui, quando a página fica pronta. As medidas acompanham web/css/app.css."""
+    """Desenha os contornos da interface, com um brilho passando, por cima do WebView2, que leva cerca de meio segundo
+    para ligar. Sai de cena em open_ui, quando a página fica pronta. As medidas acompanham web/css/app.css."""
     global skeleton
-    from System.Drawing import ColorTranslator, SolidBrush
-    from System.Windows.Forms import DockStyle, Panel
+    from System import Array, Single
+    from System.Drawing import Color, ColorTranslator, PointF, SolidBrush
+    from System.Drawing.Drawing2D import ColorBlend, LinearGradientBrush
+    from System.Windows.Forms import DockStyle, PictureBox, Timer
     form = window.native
     scale = win32.user32.GetDpiForWindow(handle()) / 96
     w = form.ClientSize.Width / scale
@@ -195,15 +200,31 @@ def show_skeleton(rows):
     blocks += [(soft, 28, 273 + wrap, 330, 26), (soft, 28, 321 + wrap, 200, 12), (soft, w - 260, 313 + wrap, 232, 28)]
     for y in range(400 + wrap, 400 + wrap + 99 * min(rows, 12), 99):
         blocks += [(soft, 28, y, 128, 72), (soft, 172, y + 4, 260, 12), (dark, 172, y + 28, w - 208, 18), (soft, 172, y + 58, 90, 10)]
-    skeleton = Panel()
+    skeleton = PictureBox()  # e não Panel: já desenha com buffer duplo, sem piscar
     skeleton.BackColor, skeleton.Dock = form.BackColor, DockStyle.Fill
+    span = form.ClientSize.Width * 1.5  # o brilho atravessa a janela e some um instante antes de voltar
+    shine = LinearGradientBrush(PointF(0, 0), PointF(span, span / 6), Color.Black, Color.Black)
+    blend = ColorBlend()
+    blend.Colors = Array[Color]([ColorTranslator.FromHtml(c) for c in (soft, soft, "#5d4d8c", soft, soft)])
+    blend.Positions = Array[Single]([0, .3, .5, .7, 1])
+    shine.InterpolationColors = blend
+    brushes = {soft: shine, dark: SolidBrush(ColorTranslator.FromHtml(dark))}
+    start = time.perf_counter()
 
     def paint(_, e):
+        shine.ResetTransform()
+        shine.TranslateTransform(span * ((time.perf_counter() - start) / SHINE_SECONDS % 1 - .5), 0)
         for color, *rect in blocks:
-            e.Graphics.FillRectangle(SolidBrush(ColorTranslator.FromHtml(color)), *(int(v * scale) for v in rect))
+            e.Graphics.FillRectangle(brushes[color], *(int(v * scale) for v in rect))
     skeleton.Paint += paint
+    timer = Timer()
+    timer.Interval = 15
+    timer.Tick += lambda *_: skeleton.Invalidate()
+    skeleton.Disposed += lambda *_: timer.Dispose()
     form.Controls.Add(skeleton)
     skeleton.BringToFront()
+    if win32.animations_on():
+        timer.Start()
 
 
 def on_shown():

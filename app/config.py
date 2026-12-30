@@ -24,6 +24,7 @@ HISTORY_FILE = DATA / "history.json"     # itens finalizados
 PENDING_FILE = DATA / "pending.json"     # downloads não terminados: retomados ao reabrir
 POSITIONS_FILE = DATA / "positions.json"  # onde parou em arquivos que não são itens da lista (faixas, capítulos)
 IPC_FILE = DATA / "ipc.port"             # porta onde o app aberto recebe links de uma 2ª abertura
+WEBVIEW_DIR = DATA / "webview"           # perfil do WebView2 (cache da interface e das miniaturas)
 YTDLP_DIR = DATA / "yt-dlp"              # só no .exe distribuído: versões novas do yt-dlp (app/ytdlp.py)
 # ids já baixados (formato do yt-dlp), separados por tipo: ter o MP3 de um vídeo não impede baixar o MP4 dele
 ARCHIVES = {"video": DATA / "archive-video.txt", "audio": DATA / "archive-audio.txt"}

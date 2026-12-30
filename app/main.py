@@ -6,7 +6,7 @@ import webview
 
 from . import downloads, gui, integration, media, win32
 from .api import Api
-from .config import APP_NAME, ICON
+from .config import APP_NAME, ICON, WEBVIEW_DIR
 
 BACKGROUND = "#0e0a1a"  # o mesmo --page do css/theme.css: evita um clarão branco ao abrir
 MIN_SIZE = (760, 640)   # o mesmo MIN_W/MIN_H de web/js/app.js
@@ -38,6 +38,10 @@ def run():
     integration.collect_args()
     threading.Thread(target=integration.ipc_server, daemon=True).start()
     build_window()
-    webview.start(integration.update_ytdlp, icon=ICON)
+    # Perfil fixo: com o padrão do pywebview (temporário), abrir recria tudo e fechar leva uns 5 s para apagar,
+    # e nesse tempo o app ainda conta como aberto.
+    webview.start(integration.update_ytdlp, icon=ICON, private_mode=False, storage_path=str(WEBVIEW_DIR))
     media.stop_conversions()
-    os._exit(0)  # não espera threads presas na rede; downloads pela metade continuam na próxima abertura
+    # Não espera threads presas na rede (downloads pela metade continuam na próxima abertura) nem as DLLs do WebView2,
+    # que num os._exit seguram o processo por mais 2 s.
+    win32.end_me()

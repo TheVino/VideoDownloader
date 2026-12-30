@@ -4,10 +4,12 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from app import downloads, integration, media, win32, ytdlp
+from app import downloads, instance, integration, media, win32, ytdlp
 
 ROOT = Path(__file__).resolve().parent
 
@@ -31,6 +33,13 @@ class Tests(unittest.TestCase):
         self.assertIsNone(child.poll())
         self.assertTrue(win32.end_child(os.getpid(), "--type=x"))
         child.wait(5)
+
+    def test_reopen_while_closing(self):
+        """Clicar no app enquanto o anterior ainda fecha (sem janela) tem de abrir, e não sair calado."""
+        with mock.patch.multiple(instance, APP_ID="VDTeste", APP_NAME="janela que não existe"):
+            closing = win32.kernel32.CreateMutexW(None, False, "Local\\VDTeste")
+            threading.Timer(0.3, win32.kernel32.CloseHandle, [closing]).start()
+            self.assertFalse(instance.focus_existing())
 
     def test_fits_in_size(self):
         self.assertEqual(media.parts_needed(60, 10), 1)

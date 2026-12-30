@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Opening the app right after closing it works on the first click. Before, the closed app stayed in memory for about five seconds and the click did nothing.
+- Closing takes a fraction of a second, and opening is a little faster.
+
 ## 1.0.1
 
 - The app pinned to the taskbar no longer opens as a second item with a blank icon.

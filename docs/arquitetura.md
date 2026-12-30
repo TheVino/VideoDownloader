@@ -59,7 +59,8 @@ devolvem Promise). O Python chama o JS por `gui.js("nomeDaFunção", ...)` (jane
 ## Onde ficam os dados
 
 `C:\Users\<você>\.videodownloader\`: `settings.json`, `history.json`, `pending.json`, `positions.json`,
-`archive-video.txt` / `archive-audio.txt` (já baixados), `ipc.port` e, no .exe distribuído, `yt-dlp/` (versões novas). Para testar sem mexer neles, defina a
+`archive-video.txt` / `archive-audio.txt` (já baixados), `ipc.port`, `webview/` (perfil do WebView2) e, no .exe distribuído,
+`yt-dlp/` (versões novas). Para testar sem mexer neles, defina a
 variável de ambiente `VIDEODOWNLOADER_DATA` com outra pasta.
 
 ## Decisões não óbvias (leia antes de mudar)
@@ -107,6 +108,9 @@ variável de ambiente `VIDEODOWNLOADER_DATA` com outra pasta.
 - **Nada sobra depois de fechar** (`win32.children_die_with_me`). O app e tudo o que ele abre ficam num job do Windows
   que morre junto, mesmo se o app travar. Por isso pasta e navegador abrem pelo Explorer (`win32.open_outside`): dentro
   do job, fechariam com o app.
+- **Fechar é imediato** (`main.run`). O perfil do WebView2 é fixo, em vez do temporário do pywebview, e o processo se
+  encerra com `win32.end_me`. Sem isso ele vivia uns 5 s depois de a janela sumir, e abrir de novo nesse tempo não fazia
+  nada. Quem abre nesse intervalo agora espera (`instance.focus_existing`).
 - **yt-dlp sempre novo** (`ytdlp.py`). Ao abrir, baixa do PyPI a versão nova, confere o SHA256 e usa na próxima
   abertura. Se ela não funcionar com este .exe, volta para a que veio nele.
 

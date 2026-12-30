@@ -78,6 +78,11 @@ def end_child(parent, marker):
     return ended
 
 
+def end_me():
+    """Encerra o app na hora, sem despedidas; os filhos vão junto (children_die_with_me)."""
+    kernel32.TerminateProcess(ctypes.c_void_p(-1), 0)  # -1 = este processo
+
+
 def open_outside(path):
     """Abre uma pasta ou arquivo no programa padrão, fora da árvore de processos do app."""
     subprocess.Popen(["explorer", str(path)])

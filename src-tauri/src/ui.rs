@@ -95,6 +95,7 @@ pub fn bring_back() {
 
 /// Fecha tudo na hora: o que o app abriu vai junto (win::children_die_with_me).
 pub fn quit() -> ! {
+    crate::instance::CLOSING.store(true, Relaxed);
     remember_window();
     win::remove_tray();
     overlay::close();

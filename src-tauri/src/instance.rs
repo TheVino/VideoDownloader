@@ -2,13 +2,17 @@
 use crate::{paths::DATA, ui, win};
 use serde_json::{Value, json};
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
 const PROTOCOL: &str = "videodownloader"; // videodownloader://add?url=... (botão do navegador)
 /// Links recebidos na abertura (a página baixa assim que carrega).
 static LINKS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// O app está fechando: não atende mais, e quem abriu agora espera a vez dele.
+pub static CLOSING: AtomicBool = AtomicBool::new(false);
 
 pub fn links() -> Value {
     json!(*LINKS.lock().unwrap())
@@ -46,14 +50,22 @@ pub fn already_open() -> bool {
         let port = std::fs::read_to_string(DATA.join("ipc.port")).ok().and_then(|p| p.trim().parse::<u16>().ok());
         if let Some(mut s) = port.and_then(|p| TcpStream::connect(("127.0.0.1", p)).ok()) {
             win::let_others_take_focus();
-            if s.write_all(format!("{arg}\n").as_bytes()).is_ok() {
-                return true;
+            let _ = s.set_read_timeout(Some(Duration::from_secs(3)));
+            let sent = s.write_all(format!("{arg}\n").as_bytes()).and_then(|_| s.shutdown(Shutdown::Write));
+            if sent.and_then(|_| s.read_exact(&mut [0])).is_ok() {
+                return true; // só com a confirmação: ele podia estar fechando, e o clique se perderia
             }
         }
         if Instant::now() > deadline {
             return true;
         }
         std::thread::sleep(Duration::from_millis(50));
+    }
+    // O WebView2 do app anterior morre um pouco depois dele e, até lá, segura o perfil: abrir agora daria erro. O arquivo
+    // é apagado pelo próprio WebView2 ao sair; se sobrou de uma queda, apagar aqui funciona.
+    let lock = DATA.join("webview/EBWebView/lockfile");
+    while lock.exists() && std::fs::remove_file(&lock).is_err() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
     }
     LINKS.lock().unwrap().extend(external_url(&arg));
     false
@@ -65,10 +77,13 @@ pub fn listen() {
         let Ok(server) = TcpListener::bind("127.0.0.1:0") else { return };
         let _ = std::fs::create_dir_all(&*DATA);
         let _ = std::fs::write(DATA.join("ipc.port"), server.local_addr().unwrap().port().to_string());
-        for client in server.incoming().flatten() {
+        for mut client in server.incoming().flatten() {
             let _ = client.set_read_timeout(Some(Duration::from_secs(3)));
             let mut text = String::new();
-            let _ = client.take(65536).read_to_string(&mut text);
+            let _ = (&client).take(65536).read_to_string(&mut text);
+            if CLOSING.load(Relaxed) || client.write_all(b"1").is_err() {
+                continue;
+            }
             ui::bring_back();
             if let Some(url) = external_url(&text) {
                 ui::js("externalLinks", json!([[url]]));

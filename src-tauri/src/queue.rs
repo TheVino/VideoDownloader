@@ -74,7 +74,8 @@ fn run(job: &Value) -> bool {
     if title.is_null() {
         // já baixado antes: o motor nem consultou o site, mas o histórico pode saber o título
         let s = store();
-        let before = s.history.iter().rev().find(|e| e["url"] == r["url"]);
+        // o mais antigo: os recortes feitos depois têm o mesmo link, mas outro título
+        let before = s.history.iter().find(|e| e["url"] == r["url"] && e["title"] != e["url"]);
         title = before.map_or(r["url"].clone(), |e| e["title"].clone());
         thumb = before.map_or(Value::Null, |e| e["thumb"].clone());
     }

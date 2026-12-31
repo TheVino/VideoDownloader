@@ -51,7 +51,7 @@ def activate():
 
 def _bundled_is_newer(folder):
     """Instalou um .exe novo por cima: o yt-dlp dele pode ser mais novo que o baixado antes."""
-    bundled = Path(sys._MEIPASS) / "yt-dlp-version.txt"  # gravado por tools/build_exe.py
+    bundled = Path(sys._MEIPASS) / "yt-dlp-version.txt"  # gravado por tools/build.py
     return version_key(bundled.read_text("utf-8")) >= version_key(Path(folder).name)
 
 

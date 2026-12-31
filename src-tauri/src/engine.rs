@@ -66,7 +66,8 @@ fn write(e: &mut Engine, message: &Value) -> bool {
 fn command() -> Command {
     #[cfg(debug_assertions)]
     {
-        let mut c = Command::new(std::env::var("VIDEODOWNLOADER_PYTHON").unwrap_or(".venv/Scripts/python.exe".into()));
+        let python = std::env::var_os("VIDEODOWNLOADER_PYTHON").map(Into::into);
+        let mut c = Command::new(python.unwrap_or_else(|| paths::ROOT.join(".venv/Scripts/python.exe")));
         c.args(["-m", "engine"]).current_dir(&*paths::ROOT);
         c
     }
@@ -95,6 +96,7 @@ fn start(e: &mut Engine) -> Result<(), String> {
     std::thread::spawn(move || stop_when_idle(generation));
     if first {
         std::thread::spawn(|| {
+            std::thread::sleep(Duration::from_secs(20)); // não disputa a rede com o que a pessoa acabou de pedir
             if call("update", json!({})) == Ok(Value::Bool(true)) {
                 engine().restart = true;
                 ui::js("notify", json!(["msg.ytdlpUpdated"]));

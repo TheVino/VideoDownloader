@@ -20,8 +20,7 @@ def handle(request, ops):
 
 
 def main():
-    requests = os.fdopen(os.dup(0), "r", encoding="utf-8")
-    bridge.open_output()
+    requests = bridge.take_over()
     ytdlp.activate()  # antes de qualquer módulo importar o yt_dlp
     from engine import downloads
     ops = {"download": downloads.run_job, "preview": downloads.preview, "search": downloads.search,

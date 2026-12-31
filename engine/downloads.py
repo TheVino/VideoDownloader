@@ -160,6 +160,13 @@ def deliver(stage, folder):
     return moved
 
 
+def interrupted(stage):
+    """O arquivo que já estava pronto na pasta de trabalho quando o app foi fechado (ex.: uniformizando o volume).
+    O yt-dlp já o conta como baixado, então ele não viria de novo. Vídeo sem som (.f137), .temp e .norm não contam."""
+    ready = [f for f in stage.rglob("*") if f.suffix.lower() in MEDIA_EXT and not re.search(r"\.(f[\d-]+|temp|norm)$", f.stem)]
+    return min(ready, key=lambda f: len(f.parts), default=None)  # o vídeo inteiro fica acima dos capítulos dele
+
+
 def run_job(rid, url, params):
     """Um download do começo ao fim. Devolve o que o app grava no histórico: {"state": "done", "skipped" ou "fail",
     "detail", "title", "thumb", "url", "file", "files"}; ou só {"state"}: "paused" (a pasta de trabalho fica, para
@@ -183,13 +190,18 @@ def run_job(rid, url, params):
             try:
                 with YoutubeDL(build_options(p, make_hook(rid), stage)) as ydl:
                     info = ydl.extract_info(url, download=False, process=False)
-                    if info is None:  # já está no archive: o yt-dlp nem extrai (o app acha o título no histórico)
-                        return end("skipped", "note.alreadyDownloaded")
-                    entry.update(title=clean_title(info.get("title")) or url, thumb=best_thumb(info))
-                    js("rowInfo", rid, entry["title"], entry["thumb"])
-                    is_video = info.get("_type", "video") == "video"
-                    if is_video and not p.get("force") and ydl.in_download_archive(info):
-                        return end("skipped", "note.alreadyDownloaded")
+                    if info:
+                        entry.update(title=clean_title(info.get("title")) or url, thumb=best_thumb(info))
+                        js("rowInfo", rid, entry["title"], entry["thumb"])
+                    # já está no archive: o yt-dlp às vezes nem extrai (info vazio; o app acha o título no histórico)
+                    if not info or (info.get("_type", "video") == "video" and not p.get("force")
+                                    and ydl.in_download_archive(info)):
+                        ready = interrupted(stage)
+                        if not ready:
+                            return end("skipped", "note.alreadyDownloaded")
+                        entry["title"] = entry["title"] or ready.stem
+                        result = {"requested_downloads": [{"filepath": str(ready)}]}
+                        break
                     if stopping.get(rid) == "cancel":
                         raise DownloadCancelled()
                     try:
@@ -203,6 +215,8 @@ def run_job(rid, url, params):
                     notes.append("note.noSubs")
                     continue
                 raise
+        for f in list(stage.rglob("*.norm.*")):  # app fechado no meio desta mesma etapa
+            f.unlink()
         if p.get("normalize") and p["quality"] in AUDIO_QUALITIES:
             for f in list(stage.rglob("*")):
                 if f.suffix.lower() in (".mp3", ".m4a"):
@@ -263,7 +277,16 @@ def estimate_sizes(info):
 
 
 def preview(url):
-    with YoutubeDL(base_opts(noplaylist=True)) as ydl:
+    """Título, tamanhos e capítulos não precisam do desafio em JavaScript do YouTube, que só libera os endereços para
+    baixar e leva uns 4 s. Se o YouTube não mostrar os formatos sem ele, faz do jeito completo."""
+    try:
+        return _preview(url, extractor_args={"youtube": {"player_skip": ["js"]}})
+    except DownloadError:
+        return _preview(url)
+
+
+def _preview(url, **extra):
+    with YoutubeDL(base_opts(noplaylist=True, **extra)) as ydl:
         raw = ydl.extract_info(url, download=False, process=False)
         if raw.get("_type") == "url":  # ex.: link de canal redireciona para a aba de vídeos
             raw = ydl.extract_info(raw["url"], download=False, process=False)

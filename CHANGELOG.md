@@ -4,7 +4,7 @@
 
 The app was rewritten in Rust (Tauri). It looks and works the same, and keeps your settings, history and queue.
 
-- @BENCH@
+- It opens much faster and uses less memory: about 105 MB when idle, instead of about 185 MB, on the PC where it was measured.
 - The part that needs Python (yt-dlp) runs only while it is needed, and closes after a minute without work.
 - New "Updates" option: it checks if there is a newer version and opens the download page.
 - The preview of a YouTube link appears in about 2 seconds instead of 6.

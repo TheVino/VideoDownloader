@@ -30,9 +30,10 @@ pub fn show(rows: usize) {
     std::thread::spawn(move || run(main_thread, rows));
 }
 
-unsafe extern "system" fn first_visible(h: HWND, found: LPARAM) -> BOOL {
+/// Pela classe: a thread tem outra janela "visível", a de eventos do Tao, sem área nenhuma.
+unsafe extern "system" fn visible_main(h: HWND, found: LPARAM) -> BOOL {
     unsafe {
-        if IsWindowVisible(h).as_bool() && win::class_name(h.0 as isize) != "IME" {
+        if IsWindowVisible(h).as_bool() && win::class_name(h.0 as isize) == "Tauri Window" {
             *(found.0 as *mut isize) = h.0 as isize;
             return FALSE;
         }
@@ -48,7 +49,7 @@ fn run(main_thread: u32, rows: usize) {
                 return;
             }
             std::thread::sleep(Duration::from_millis(2));
-            let _ = EnumThreadWindows(main_thread, Some(first_visible), LPARAM(&mut parent as *mut isize as isize));
+            let _ = EnumThreadWindows(main_thread, Some(visible_main), LPARAM(&mut parent as *mut isize as isize));
         }
         let parent = HWND(parent as _);
         let mut area = RECT::default();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- The outline of the interface shows again while the app opens. In 2.0.0 the window stayed empty until the interface was ready.
+- Downloads and the rest of the app keep working while the window to choose a folder is open. In 2.0.0 they stopped until you closed it.
+
 ## 2.0.0
 
 The app was rewritten in Rust (Tauri). It looks and works the same, and keeps your settings, history and queue.

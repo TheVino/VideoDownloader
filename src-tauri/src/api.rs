@@ -100,7 +100,8 @@ pub fn api(window: WebviewWindow, name: String, args: Vec<Value>) -> Result<Valu
             "msg.copied".into()
         }),
         "choose_folder" => {
-            let picked = win::choose_folder(ui::hwnd(), &store().folder().clone());
+            let current = store().folder(); // fora da chamada: senão os dados ficam travados com a janela aberta
+            let picked = win::choose_folder(ui::hwnd(), &current);
             let mut s = store();
             if let Some(folder) = picked {
                 s.set("folder", folder.into());

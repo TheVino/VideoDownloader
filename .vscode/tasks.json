@@ -3,29 +3,19 @@
     "tasks": [
         {
             "label": "Preparar ambiente",
-            "detail": "Cria o .venv na primeira vez e instala/confere o requirements.txt",
+            "detail": "Cria o .venv na primeira vez, instala/confere o engine/requirements.txt e monta a pasta bin/",
             "type": "shell",
             "options": { "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] } },
-            "command": "(if not exist .venv\\Scripts\\python.exe python -m venv .venv) && .venv\\Scripts\\python.exe -m pip install -q --disable-pip-version-check -r requirements.txt",
+            "command": "(if not exist .venv\\Scripts\\python.exe python -m venv .venv) && .venv\\Scripts\\python.exe -m pip install -q --disable-pip-version-check -r engine\\requirements.txt pyinstaller && (if not exist bin\\ffmpeg.exe .venv\\Scripts\\python.exe tools\\build.py --bin)",
             "presentation": { "reveal": "silent", "panel": "shared" },
             "problemMatcher": []
         },
         {
-            "label": "Gerar .exe",
-            "detail": "Só precisa rodar de novo se tools/launcher.cs ou o ícone mudarem; mudanças em app/ e web/ já valem no .exe",
-            "type": "process",
-            "command": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
-            "args": ["-nologo", "-target:winexe", "-win32icon:assets\\icon.ico", "-out:Video Downloader.exe",
-                     "-r:System.Windows.Forms.dll", "tools\\launcher.cs"],
-            "options": { "cwd": "${workspaceFolder}" },
-            "problemMatcher": "$msCompile"
-        },
-        {
             "label": "Rodar Video Downloader",
             "type": "process",
-            "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
-            "args": ["VideoDownloader.py"],
-            "options": { "cwd": "${workspaceFolder}" },
+            "command": "cargo",
+            "args": ["run"],
+            "options": { "cwd": "${workspaceFolder}/src-tauri" },
             "dependsOn": "Preparar ambiente",
             "group": { "kind": "build", "isDefault": true },
             "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },

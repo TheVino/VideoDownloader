@@ -1,57 +1,58 @@
-"""Testes da lógica que não precisa de janela nem de internet: python test_app.py"""
+"""Testes do motor (engine/) e da interface (web/) que não precisam de janela nem de internet: python test_app.py
+Os do app ficam junto do código dele: cargo test, em src-tauri/."""
 import json
-import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import unittest
 from pathlib import Path
-from unittest import mock
 
-from app import downloads, instance, integration, media, win32, ytdlp
+from engine import downloads, ytdlp
 
 ROOT = Path(__file__).resolve().parent
 
 
 class Tests(unittest.TestCase):
-    def test_parse_time(self):
-        self.assertEqual([downloads.parse_time(t) for t in ("", "80", "1:20", "0:01:20", "1.5")], [None, 80, 80, 80, 1.5])
-        for bad in ("abc", "1:2:3:4", "-5", "1:"):
-            self.assertRaises(ValueError, downloads.parse_time, bad)
+    def test_interrupted(self):
+        """App fechado no meio de uma conversão: aproveita o arquivo pronto, nunca um pela metade."""
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp)
+            for name in ("a.mp4.part", "a.f137.mp4", "a.f251-1.webm", "a.temp.mp4", "a.norm.mp3", "a.jpg"):
+                (stage / name).touch()
+            self.assertIsNone(downloads.interrupted(stage))
+            (stage / "a").mkdir()
+            for name in ("a/01 - capítulo.mp4", "Sr. Fulano.mp4"):
+                (stage / name).touch()
+            self.assertEqual(downloads.interrupted(stage), stage / "Sr. Fulano.mp4")
 
-    def test_external_url(self):
-        self.assertEqual(integration.external_url("videodownloader://add?url=https%3A%2F%2Fa.example%2Fv%3Fx%3D1"),
-                         "https://a.example/v?x=1")
-        self.assertEqual(integration.external_url("https://a.example/v"), "https://a.example/v")
-        for bad in ("videodownloader://add?url=file%3A%2F%2F%2FC%3A%2Fx.exe", "C:\\x.exe", "--flag"):
-            self.assertIsNone(integration.external_url(bad))
+    def test_children_stay_out_of_the_conversation(self):
+        """Um programa aberto pelo motor não herda a entrada (o ffmpeg travava esperando nela) nem escreve na saída."""
+        code = """if 1:
+            import subprocess, sys, threading
+            from engine import bridge
+            requests = bridge.take_over()
+            def work():
+                child = "import sys; sys.stdin.read(); print('lixo')"
+                bridge.send({"code": subprocess.run([sys.executable, "-c", child]).returncode})
+            threading.Thread(target=work, daemon=True).start()
+            requests.read()"""
+        engine = subprocess.Popen([sys.executable, "-c", code], cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        timer = threading.Timer(15, engine.kill)
+        timer.start()
+        answer = engine.stdout.readline()
+        timer.cancel()
+        engine.communicate()
+        self.assertEqual(json.loads(answer or "null"), {"code": 0})
 
-    def test_end_child(self):
-        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)", "--type=x"])
-        self.assertFalse(win32.end_child(os.getpid(), "--type=y"))
-        self.assertIsNone(child.poll())
-        self.assertTrue(win32.end_child(os.getpid(), "--type=x"))
-        child.wait(5)
-
-    def test_reopen_while_closing(self):
-        """Clicar no app enquanto o anterior ainda fecha (sem janela) tem de abrir, e não sair calado."""
-        with mock.patch.multiple(instance, APP_ID="VDTeste", APP_NAME="janela que não existe"):
-            closing = win32.kernel32.CreateMutexW(None, False, "Local\\VDTeste")
-            threading.Timer(0.3, win32.kernel32.CloseHandle, [closing]).start()
-            self.assertFalse(instance.focus_existing())
-
-    def test_start_rect(self):
-        center = win32.start_rect(None, 400, 300)
-        self.assertEqual(win32.start_rect(center, 900, 900), center)  # lugar salvo, ainda visível
-        self.assertEqual(win32.start_rect([-90000, 0, 800, 600], 400, 300), center)  # o monitor de antes sumiu
-
-    def test_fits_in_size(self):
-        self.assertEqual(media.parts_needed(60, 10), 1)
-        parts = media.parts_needed(3600, 10)
-        self.assertGreater(parts, 1)
-        audio, video = media.bitrates(3600 / parts, 10)
-        self.assertLessEqual((audio + video) * 3600 / parts / 8000, 10)
+    def test_newer_version(self):
+        source = (ROOT / "web/js/app.js").read_text("utf-8")
+        function = re.search(r"^function newer\(.*?^}", source, re.M | re.S)[0]
+        cases = [["v1.10.0", "1.9.2"], ["v2.0.0", "1.99.99"], ["v1.0.4", "1.0.4"], ["v1.0.4", "2.0.0"], ["v1.9.9", "1.10.0"]]
+        script = f"{function}; console.log(JSON.stringify({json.dumps(cases)}.map((c) => newer(...c))))"
+        out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(out), [True, True, False, False, False])
 
     def test_version_order(self):
         self.assertGreater(ytdlp.version_key("2026.12.12"), ytdlp.version_key("2026.9.30"))

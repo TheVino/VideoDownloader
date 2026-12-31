@@ -64,7 +64,7 @@ button:hover { text-decoration: underline; }
     <li data-i18n-html="bm.b3"></li>
   </ol>
   <div class="row">
-    <!-- o mesmo protocolo de app/config.py (PROTOCOL), registrado no Windows por app/integration.py -->
+    <!-- o mesmo protocolo de src-tauri/src/instance.rs (PROTOCOL), que o registra no Windows -->
     <a id="bookmarklet" href="javascript:location.href='videodownloader://add?url='+encodeURIComponent(location.href)"
        onclick="event.preventDefault(); alert(t('bm.dragHint'))" data-i18n="bm.button"></a>
     <button id="copy-bookmarklet" data-i18n="bm.copyAddress"></button>

@@ -1,8 +1,8 @@
 // Extensão do Video Downloader (Chrome e Edge). Instalação: README.md da raiz, seção "Botão do navegador".
-// Manda o link para o app pelo protocolo videodownloader:// (registrado no Windows pelo app, app/integration.py).
+// Manda o link para o app pelo protocolo videodownloader:// (registrado no Windows pelo app, src-tauri/src/instance.rs).
 // Na 1ª vez o navegador pergunta se pode abrir o Video Downloader: marque para sempre permitir.
 
-const PROTOCOL = "videodownloader://add?url=";  // o mesmo de app/config.py (PROTOCOL)
+const PROTOCOL = "videodownloader://add?url=";  // o mesmo de src-tauri/src/instance.rs (PROTOCOL)
 
 // Abre o protocolo a partir da própria aba (mesmo truque do favorito): o navegador entrega o link ao app
 // e a página continua onde estava.

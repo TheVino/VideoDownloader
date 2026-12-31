@@ -5,7 +5,7 @@
 @font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: swap; src: url("../fonts/chakra-petch-700.woff2") format("woff2"); }
 
 /* Cores do app, compartilhadas pela janela principal (app.css) e pelo mini-player (overlay.css).
-   O degradê e o fundo escuro vêm do botão de referência; --page também está em app/main.py (BACKGROUND). */
+   O degradê e o fundo escuro vêm do botão de referência; --page também está em src-tauri/src/main.rs. */
 :root {
   --grad: linear-gradient(-45deg, #ffae00, #7e03aa, #00fffb);  /* bordas, barras de progresso, seleção */
   --ink: #080312;    /* fundo dos botões e campos */

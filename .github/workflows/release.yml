@@ -20,17 +20,21 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python -m pip install -r engine/requirements.txt pyinstaller
+      - name: The tag must match the version in src-tauri/Cargo.toml
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$v" -ne '${{ github.ref_name }}') { throw "Cargo.toml says $v" }
       - run: python test_app.py
+      - run: cargo test --locked
+        working-directory: src-tauri
       - name: Inno Setup, if the runner does not have it
         shell: pwsh
         run: if (-not (Test-Path "C:/Program Files (x86)/Inno Setup 6/ISCC.exe")) { choco install innosetup -y --no-progress }
-      # Builds the portable zip, the installer and SHA256SUMS.txt, and runs the program's own self-test.
+      # Builds the portable zip, the installer and SHA256SUMS.txt, and runs the download engine's own self-test.
       - name: Build
-        shell: pwsh
-        run: |
-          $v = '${{ github.ref_name }}'.TrimStart('v')
-          python tools/build_exe.py $v
+        run: python tools/build.py
       # Lets anyone check with `gh attestation verify` that GitHub built the files from this repo.
       - uses: actions/attest@v4
         with:

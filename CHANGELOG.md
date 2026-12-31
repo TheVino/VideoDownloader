@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0
+
+The app was rewritten in Rust (Tauri). It looks and works the same, and keeps your settings, history and queue.
+
+- @BENCH@
+- The part that needs Python (yt-dlp) runs only while it is needed, and closes after a minute without work.
+- New "Updates" option: it checks if there is a newer version and opens the download page.
+- The preview of a YouTube link appears in about 2 seconds instead of 6.
+- If you close the app while it evens out the volume of a download, the file is no longer lost.
+- Conversions run at low priority, so they no longer slow down the rest of the PC.
+- In the Task Manager, everything the app opens has its name and icon, except the WebView2, which is part of Windows.
+
 ## 1.0.4
 
 - A light sweeps across the outline shown while the app opens, so it no longer looks frozen. It stays still if animations are turned off in Windows.

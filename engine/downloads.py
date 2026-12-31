@@ -20,6 +20,7 @@ LAYOUTS = {  # subpastas dentro da pasta de destino
     "canal": "%(channel,uploader|Outros)s/%(title)s.%(ext)s",
     "playlist": "%(playlist_title|)s/%(title)s.%(ext)s",  # vídeo avulso: sem subpasta
 }
+SUB_LANGS = ["pt", "pt-BR", "en"]
 SPONSOR = ["sponsor", "selfpromo", "interaction", "intro", "outro", "music_offtopic"]  # categorias do SponsorBlock
 
 
@@ -45,6 +46,7 @@ def build_options(p, hook, stage):
         noplaylist=not p["playlist"],
         progress_hooks=[hook],
         writethumbnail=True,  # vira a capa embutida (EmbedThumbnail apaga o arquivo depois)
+        allow_playlist_files=False,  # senão a capa da playlist em si sobraria na pasta
         postprocessors=[],
     )
     if not p.get("force"):
@@ -65,7 +67,7 @@ def build_options(p, hook, stage):
     if p.get("sponsor"):
         pps.append({"key": "ModifyChapters", "remove_sponsor_segments": SPONSOR})
     if p["subs"] and p["quality"] not in AUDIO_QUALITIES:  # automáticas incluídas: poucos vídeos têm legenda manual
-        opts.update(writesubtitles=True, writeautomaticsub=True, subtitleslangs=["pt", "pt-BR", "en"])
+        opts.update(writesubtitles=True, writeautomaticsub=True, subtitleslangs=p.get("langs", SUB_LANGS))
         pps.append({"key": "FFmpegEmbedSubtitle"})
     pps += [{"key": "FFmpegMetadata", "add_metadata": True}, {"key": "EmbedThumbnail"}]  # título, canal, capa
     if p.get("chapters"):
@@ -210,9 +212,11 @@ def run_job(rid, url, params):
                         pass
                 break
             except DownloadError as e:
-                if p["subs"] and "subtitles" in str(e):  # o YouTube recusou a legenda: baixa sem ela
-                    p = p | {"subs": False}
-                    notes.append("note.noSubs")
+                refused = p["subs"] and re.search(r"subtitles for '([\w-]+)'", str(e))
+                if refused:  # o YouTube recusa muito as traduzidas por ele: tenta de novo sem esse idioma
+                    langs = [lang for lang in p.get("langs", SUB_LANGS) if lang != refused[1]]
+                    p = p | {"langs": langs, "subs": bool(langs)}
+                    notes = ["note.someSubs" if langs else "note.noSubs"]
                     continue
                 raise
         for f in list(stage.rglob("*.norm.*")):  # app fechado no meio desta mesma etapa

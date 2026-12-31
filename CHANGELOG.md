@@ -9,6 +9,7 @@ The app was rewritten in Rust (Tauri). It looks and works the same, and keeps yo
 - New "Updates" option: it checks if there is a newer version and opens the download page.
 - The preview of a YouTube link appears in about 2 seconds instead of 6.
 - If you close the app while it evens out the volume of a download, the file is no longer lost.
+- If YouTube refuses the subtitles in one language, you still get the others. Before, you got none.
 - Conversions run at low priority, so they no longer slow down the rest of the PC.
 - In the Task Manager, everything the app opens has its name and icon, except the WebView2, which is part of Windows.
 

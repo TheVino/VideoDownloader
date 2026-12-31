@@ -53,7 +53,7 @@ const STRINGS = {
     "player.needMarks": "Marque o início (A) e o fim (B) primeiro", "player.loopOn": "Repetindo o trecho", "player.loopOff": "Repetição desligada",
     "player.cutStarted": "Salvando: acompanhe na lista de downloads",
     // notas e mensagens (muitas vêm do app)
-    "note.noSubs": "Sem legendas: o YouTube recusou o download delas.",
+    "note.someSubs": "O YouTube recusou a legenda em alguns idiomas.", "note.noSubs": "Sem legendas: o YouTube recusou o download delas.",
     "note.newVideos": "{n} vídeo(s) novo(s)", "note.files": "{n} arquivo(s)",
     "note.split": "Dividido em {n} partes, na pasta \"{folder}\".",
     "note.alreadyDownloaded": "Você já baixou este vídeo antes.",
@@ -190,7 +190,7 @@ const STRINGS = {
     "player.markedA": "Start: {t}", "player.markedB": "End: {t}", "player.badRange": "The end must come after the start",
     "player.needMarks": "Mark the start (A) and end (B) first", "player.loopOn": "Looping the clip", "player.loopOff": "Loop off",
     "player.cutStarted": "Saving: follow it in the downloads list",
-    "note.noSubs": "No subtitles: YouTube refused to provide them.",
+    "note.someSubs": "YouTube refused the subtitles in some languages.", "note.noSubs": "No subtitles: YouTube refused to provide them.",
     "note.newVideos": "{n} new video(s)", "note.files": "{n} file(s)",
     "note.split": "Split into {n} parts, in the folder \"{folder}\".",
     "note.alreadyDownloaded": "You've already downloaded this video.",

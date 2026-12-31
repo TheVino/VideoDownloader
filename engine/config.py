@@ -15,4 +15,5 @@ ARCHIVES = {"video": DATA / "archive-video.txt", "audio": DATA / "archive-audio.
 AUDIO_QUALITIES = ("M4A", "MP3")
 MEDIA_EXT = {".mp4", ".webm", ".mkv", ".mov", ".m4a", ".mp3", ".opus", ".ogg", ".flac", ".wav"}
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # subprocessos sem piscar janela de console
+LOW_PRIORITY = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)  # conversões: só o que sobra do processador
 NO_CONSOLE = getattr(subprocess, "DETACHED_PROCESS", 0)  # idem, e sem o conhost.exe junto (para o ffmpeg)

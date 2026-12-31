@@ -9,7 +9,7 @@ from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
 from yt_dlp.utils import DownloadCancelled, PostProcessingError
 
 from . import bridge
-from .config import BIN_DIR, NO_CONSOLE
+from .config import BIN_DIR, LOW_PRIORITY, NO_CONSOLE
 
 # O YouTube só entrega vídeo e áudio separados, e o ffmpeg junta. O corte de trechos do yt-dlp ignora
 # ffmpeg_location e procura "ffmpeg.exe" no PATH.
@@ -44,7 +44,7 @@ def run_ffmpeg(args, duration, rid, verb):
     """Roda o ffmpeg mostrando progresso na linha rid. O "×" mata o processo."""
     cmd = [str(FFMPEG), "-y", "-progress", "pipe:1", "-nostats", *args]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8",
-                            errors="replace", creationflags=NO_CONSOLE)
+                            errors="replace", creationflags=NO_CONSOLE | LOW_PRIORITY)
     last = 0.0
     for line in proc.stdout:
         if bridge.stopping.get(rid) == "cancel":

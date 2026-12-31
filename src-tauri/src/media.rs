@@ -78,6 +78,7 @@ pub fn subtitles(path: &Path) -> Value {
 /// Roda o ffmpeg mostrando progresso na linha `rid` (de `start` a `start + span`). None: cancelado no "×".
 fn convert(args: &[String], seconds: f64, rid: &str, verb: &str, start: f64, span: f64) -> Option<bool> {
     let child = ffmpeg().args(["-y", "-progress", "pipe:1", "-nostats"]).args(args)
+        .creation_flags(0x8 | 0x4000) // BELOW_NORMAL_PRIORITY_CLASS: usa o que sobra do processador, sem travar o resto
         .stdout(Stdio::piped()).stderr(Stdio::null()).spawn();
     let Ok(mut child) = child else { return Some(false) };
     let mut last = Instant::now();
